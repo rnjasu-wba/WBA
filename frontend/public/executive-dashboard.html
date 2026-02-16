@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Executive Dashboard - WBA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/js/session-manager.js"></script>
+</head>
+<body class="bg-gray-50">
+    <nav class="bg-purple-900 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <img src="/wba-logo.png" alt="WBA" class="h-10 w-auto">
+                    <div>
+                        <h1 class="text-xl font-bold">Executive Dashboard</h1>
+                        <p class="text-sm text-purple-200" id="welcomeMsg">Loading...</p>
+                    </div>
+                </div>
+                <button onclick="logout()" class="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg font-semibold">
+                    Logout
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-6xl mx-auto p-6">
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-yellow-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-600">My Pending</p>
+                        <p class="text-2xl font-bold text-yellow-600" id="myPending">0</p>
+                    </div>
+                    <div class="text-3xl">⏳</div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-green-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-600">Approved</p>
+                        <p class="text-2xl font-bold text-green-600" id="myApproved">0</p>
+                    </div>
+                    <div class="text-3xl">✅</div>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-red-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-600">Rejected</p>
+                        <p class="text-2xl font-bold text-red-600" id="myRejected">0</p>
+                    </div>
+                    <div class="text-3xl">❌</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <button onclick="showSection('add')" class="bg-blue-500 hover:bg-blue-600 text-white p-6 rounded-xl shadow-lg font-bold text-lg">
+                ➕ Add New Expense
+            </button>
+            <button onclick="showSection('list')" class="bg-purple-500 hover:bg-purple-600 text-white p-6 rounded-xl shadow-lg font-bold text-lg">
+                📋 View My Expenses
+            </button>
+        </div>
+
+        <!-- Content Area -->
+        <div id="contentArea" class="bg-white rounded-xl shadow-lg p-6"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:4000';
+        let token = localStorage.getItem('wba_token');
+        let user = JSON.parse(localStorage.getItem('wba_user') || '{}');
+
+        if (!token) {
+            window.location.href = '/admin-login.html';
+        }
+
+        document.getElementById('welcomeMsg').textContent = `Welcome, ${user.fullName}`;
+
+        async function apiCall(endpoint, method = 'GET', body = null) {
+            const options = {
+                method,
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            };
+            if (body) options.body = JSON.stringify(body);
+
+            const response = await fetch(`${API_BASE}${endpoint}`, options);
+            if (response.status === 401) {
+                logout();
+                return null;
+            }
+            return await response.json();
+        }
+
+        async function loadSummary() {
+            const data = await apiCall('/api/finance/debits');
+            if (data && data.success) {
+                const pending = data.debits.filter(d => d.approval_status === 'pending').length;
+                const approved = data.debits.filter(d => d.approval_status === 'approved').length;
+                const rejected = data.debits.filter(d => d.approval_status === 'rejected').length;
+                
+                document.getElementById('myPending').textContent = pending;
+                document.getElementById('myApproved').textContent = approved;
+                document.getElementById('myRejected').textContent = rejected;
+            }
+        }
+
+        function showSection(section) {
+            const content = document.getElementById('contentArea');
+            
+            if (section === 'add') {
+                content.innerHTML = `
+                    <h2 class="text-2xl font-bold mb-6">Add New Expense</h2>
+                    <form id="expenseForm" class="max-w-2xl space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Transaction Date *</label>
+                            <input type="date" id="expDate" required class="w-full px-4 py-2 border rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Amount (₹) *</label>
+                            <input type="number" id="expAmount" required class="w-full px-4 py-2 border rounded-lg" step="0.01">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Category *</label>
+                            <select id="expCategory" required class="w-full px-4 py-2 border rounded-lg">
+                                <option value="">Select category</option>
+                                <option value="event">Event</option>
+                                <option value="food">Food</option>
+                                <option value="decoration">Decoration</option>
+                                <option value="prasad">Prasad</option>
+                                <option value="maintenance">Maintenance</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Vendor Name</label>
+                            <input type="text" id="expVendor" class="w-full px-4 py-2 border rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Description *</label>
+                            <textarea id="expDesc" required class="w-full px-4 py-2 border rounded-lg" rows="3"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Bill Reference</label>
+                            <input type="text" id="expRef" class="w-full px-4 py-2 border rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-2">Upload Bill (PDF/Image)</label>
+                            <input type="file" id="expBill" accept=".pdf,.jpg,.jpeg,.png" class="w-full px-4 py-2 border rounded-lg">
+                            <p class="text-xs text-gray-500 mt-1">Max 5MB - PDF, JPG, PNG</p>
+                        </div>
+                        <button type="submit" class="px-6 py-3 bg-blue-500 text-white rounded-lg font-bold hover:bg-blue-600">
+                            Submit for Approval
+                        </button>
+                    </form>
+                    <div id="uploadStatus" class="mt-4"></div>
+                `;
+
+                document.getElementById('expenseForm').addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    
+                    const expData = {
+                        transaction_date: document.getElementById('expDate').value,
+                        amount: document.getElementById('expAmount').value,
+                        expense_category: document.getElementById('expCategory').value,
+                        vendor_name: document.getElementById('expVendor').value,
+                        description: document.getElementById('expDesc').value,
+                        bill_reference: document.getElementById('expRef').value
+                    };
+
+                    const result = await apiCall('/api/finance/debits', 'POST', expData);
+                    
+                    if (result && result.success) {
+                        const debitId = result.debitId;
+                        const billFile = document.getElementById('expBill').files[0];
+                        
+                        if (billFile) {
+                            const formData = new FormData();
+                            formData.append('bill', billFile);
+                            
+                            const uploadResponse = await fetch(`${API_BASE}/api/finance/debits/${debitId}/upload-bill`, {
+                                method: 'POST',
+                                headers: {
+                                    'Authorization': `Bearer ${token}`
+                                },
+                                body: formData
+                            });
+                            
+                            const uploadResult = await uploadResponse.json();
+                            
+                            if (uploadResult.success) {
+                                alert('Expense submitted with bill! Waiting for admin approval.');
+                            } else {
+                                alert('Expense submitted but bill upload failed. You can upload it later.');
+                            }
+                        } else {
+                            alert('Expense submitted! Waiting for admin approval.');
+                        }
+                        
+                        loadSummary();
+                        showSection('list');
+                    }
+                });
+            } else if (section === 'list') {
+                loadMyExpenses();
+            }
+        }
+
+        async function loadMyExpenses() {
+            const content = document.getElementById('contentArea');
+            content.innerHTML = '<h2 class="text-2xl font-bold mb-4">My Expenses</h2><div id="expenseList">Loading...</div>';
+            
+            const data = await apiCall('/api/finance/debits');
+            const list = document.getElementById('expenseList');
+            
+            if (data && data.success && data.debits.length > 0) {
+                list.innerHTML = data.debits.map(d => `
+                    <div class="border border-gray-200 rounded-lg p-4 mb-4">
+                        <div class="flex justify-between items-start">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <h3 class="font-bold text-lg">₹${Number(d.amount).toLocaleString('en-IN')}</h3>
+                                    <span class="px-3 py-1 rounded-full text-xs font-semibold ${
+                                        d.approval_status === 'approved' ? 'bg-green-100 text-green-800' :
+                                        d.approval_status === 'rejected' ? 'bg-red-100 text-red-800' :
+                                        'bg-yellow-100 text-yellow-800'
+                                    }">
+                                        ${d.approval_status.toUpperCase()}
+                                    </span>
+                                </div>
+                                <p class="text-sm text-gray-600">${d.expense_category} - ${d.vendor_name || 'No vendor'}</p>
+                                <p class="text-sm text-gray-700 mt-2">${d.description}</p>
+                                <p class="text-xs text-gray-500 mt-1">Date: ${new Date(d.transaction_date).toLocaleDateString()}</p>
+                                ${d.bill_document_path ? `<p class="text-xs text-green-600 mt-1">✅ Bill uploaded</p>` : `<p class="text-xs text-orange-600 mt-1">⚠️ No bill uploaded</p>`}
+                                ${d.rejection_reason ? `<p class="text-sm text-red-600 mt-2"><strong>Rejection reason:</strong> ${d.rejection_reason}</p>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                list.innerHTML = '<p class="text-gray-500 text-center py-8">No expenses yet</p>';
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('wba_token');
+            localStorage.removeItem('wba_user');
+            window.location.href = '/admin-login.html';
+        }
+
+        // Set today's date as default
+        window.addEventListener('load', () => {
+            loadSummary();
+            showSection('add');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+services:
+  # Backend Service (Node.js + MySQL)
+  backend:
+    container_name: wba-backend
+    build:
+      context: .
+      dockerfile: docker-backend/Dockerfile.backend
+    ports:
+      - "4000:4000"  # Backend API
+      - "3306:3306"  # MySQL (optional, for external access)
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - backend-uploads:/app/uploads
+      - backend-logs:/var/log
+    environment:
+      - NODE_ENV=production
+      - DB_HOST=localhost
+      - DB_USER=root
+      - DB_PASSWORD=wba2026
+      - DB_NAME=subscription_system
+    networks:
+      - wba-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
+
+  # Frontend Service (Nginx + React)
+  frontend:
+    container_name: wba-frontend
+    build:
+      context: .
+      dockerfile: docker-frontend/Dockerfile.frontend
+    ports:
+      - "80:80"  # Frontend web server
+    depends_on:
+      - backend
+    networks:
+      - wba-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+networks:
+  wba-network:
+    driver: bridge
+
+volumes:
+  mysql-data:
+    driver: local
+  backend-uploads:
+    driver: local
+  backend-logs:
+    driver: local

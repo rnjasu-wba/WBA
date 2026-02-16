@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WBA System - Diagnostic</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 p-8">
+    <div class="max-w-4xl mx-auto">
+        <div class="bg-white rounded-xl shadow-lg p-8">
+            <h1 class="text-3xl font-bold text-purple-900 mb-6">🔧 WBA System Diagnostic</h1>
+            
+            <div class="space-y-4" id="results">
+                <p class="text-gray-600">Running tests...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const results = document.getElementById('results');
+        
+        async function runTests() {
+            results.innerHTML = '<p class="text-blue-600 font-semibold mb-4">🔍 Testing system files...</p>';
+            
+            const tests = [
+                { name: 'Home Page', url: '/home.html', check: 'Webcity Bengali Association' },
+                { name: 'Register Page', url: '/register.html', check: 'Loading Registration' },
+                { name: 'Validator Page', url: '/validator.html', check: 'Validator' },
+                { name: 'Admin Login', url: '/admin-login.html', check: 'Admin Login' },
+                { name: 'WBA Logo', url: '/wba-logo.png', check: null },
+                { name: 'Session Manager JS', url: '/js/session-manager.js', check: 'SessionManager' },
+                { name: 'Backend Health', url: '/api/health', check: 'OK' }
+            ];
+            
+            let html = '<div class="space-y-2">';
+            
+            for (const test of tests) {
+                try {
+                    const response = await fetch(test.url);
+                    const isOk = response.ok;
+                    let contentOk = true;
+                    
+                    if (test.check && isOk) {
+                        const content = await response.text();
+                        contentOk = content.includes(test.check);
+                    }
+                    
+                    const status = isOk && contentOk ? '✅' : '❌';
+                    const color = isOk && contentOk ? 'text-green-600' : 'text-red-600';
+                    
+                    html += `
+                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded">
+                            <span class="font-medium">${test.name}</span>
+                            <span class="${color} text-xl">${status}</span>
+                        </div>
+                    `;
+                } catch (error) {
+                    html += `
+                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded">
+                            <span class="font-medium">${test.name}</span>
+                            <span class="text-red-600 text-xl">❌</span>
+                        </div>
+                    `;
+                }
+            }
+            
+            html += '</div>';
+            
+            html += `
+                <div class="mt-6 p-4 bg-blue-50 rounded-lg">
+                    <p class="font-semibold text-blue-900 mb-2">🔗 Test URLs:</p>
+                    <ul class="text-sm space-y-1 text-blue-800">
+                        <li><a href="/" class="underline hover:text-blue-600">/ (root)</a></li>
+                        <li><a href="/home" class="underline hover:text-blue-600">/home</a></li>
+                        <li><a href="/home.html" class="underline hover:text-blue-600">/home.html</a></li>
+                        <li><a href="/register" class="underline hover:text-blue-600">/register</a></li>
+                        <li><a href="/register.html" class="underline hover:text-blue-600">/register.html</a></li>
+                        <li><a href="/validator.html" class="underline hover:text-blue-600">/validator.html</a></li>
+                        <li><a href="/admin-login.html" class="underline hover:text-blue-600">/admin-login.html</a></li>
+                    </ul>
+                </div>
+            `;
+            
+            results.innerHTML = html;
+        }
+        
+        runTests();
+    </script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+# Backend Container with MySQL
+# Includes: Node.js Backend + MySQL Database
+
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Install required packages
+RUN apt-get update && apt-get install -y \
+    # Node.js and npm
+    curl \
+    gnupg \
+    # MySQL Server
+    mysql-server \
+    # Supervisor (process management)
+    supervisor \
+    # Utilities
+    wget \
+    nano \
+    net-tools \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Node.js 18.x
+RUN curl -fsSL https://deb.nodesource.com/setup_18.x | bash - \
+    && apt-get install -y nodejs
+
+# Create application directory
+WORKDIR /app
+
+# Copy backend files
+COPY backend/package*.json ./backend/
+COPY backend/server.js ./backend/
+COPY backend/init-database.sql ./backend/
+COPY backend/init-finance-tables.sql ./backend/
+COPY backend/test-data.sql ./backend/
+COPY backend/auth-finance-routes.js ./backend/
+COPY backend/routes ./backend/routes/
+COPY backend/migrations ./backend/migrations/
+
+# Install backend dependencies
+WORKDIR /app/backend
+RUN npm install --production
+
+# Configure MySQL
+RUN mkdir -p /var/run/mysqld && \
+    chown -R mysql:mysql /var/run/mysqld && \
+    chmod 755 /var/run/mysqld
+
+# Fix MySQL user home directory
+RUN usermod -d /var/lib/mysql/ mysql
+
+# Create and configure MySQL directories
+RUN mkdir -p /var/lib/mysql /var/lib/mysql-files /var/log/mysql && \
+    chown -R mysql:mysql /var/lib/mysql /var/lib/mysql-files /var/log/mysql && \
+    chmod 750 /var/lib/mysql /var/lib/mysql-files
+
+# MySQL configuration
+RUN echo "[mysqld]" > /etc/mysql/mysql.conf.d/custom.cnf && \
+    echo "bind-address = 0.0.0.0" >> /etc/mysql/mysql.conf.d/custom.cnf && \
+    echo "max_connections = 200" >> /etc/mysql/mysql.conf.d/custom.cnf && \
+    echo "innodb_buffer_pool_size = 256M" >> /etc/mysql/mysql.conf.d/custom.cnf && \
+    echo "user = mysql" >> /etc/mysql/mysql.conf.d/custom.cnf && \
+    echo "datadir = /var/lib/mysql" >> /etc/mysql/mysql.conf.d/custom.cnf && \
+    echo "skip-log-bin" >> /etc/mysql/mysql.conf.d/custom.cnf
+
+# Create uploads directory
+RUN mkdir -p /app/uploads/bills && \
+    chmod -R 755 /app/uploads
+
+# Copy supervisor configuration
+COPY docker-backend/supervisord-backend.conf /etc/supervisor/conf.d/supervisord.conf
+
+# Copy startup script
+COPY docker-backend/startup-backend.sh /app/startup.sh
+RUN chmod +x /app/startup.sh
+
+# Copy error capture script
+COPY docker-backend/capture-error.sh /app/capture-error.sh
+RUN chmod +x /app/capture-error.sh
+
+# Expose ports
+EXPOSE 4000 3306
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD curl -f http://localhost:4000/health || exit 1
+
+# Start supervisor
+CMD ["/app/startup.sh"]
