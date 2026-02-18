@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Executive Dashboard - WBA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50">
+
+<div id="sessionWarning" class="hidden fixed top-0 left-0 right-0 bg-orange-500 text-white text-center py-2 px-4 z-50 font-semibold text-sm">
+    ⚠️ Session expiring in <span id="sessionCountdown">60</span>s —
+    <button onclick="resetSession()" class="underline font-bold ml-2">Stay Logged In</button>
+</div>
+
+<nav class="bg-purple-900 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 py-4">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <img src="/wba-logo.png" alt="WBA" class="h-10 w-auto" onerror="this.style.display='none'">
+                <div>
+                    <h1 class="text-xl font-bold">Executive Dashboard</h1>
+                    <p class="text-sm text-purple-200" id="welcomeMsg">Loading...</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <span id="sessionTimer" class="text-xs text-purple-300 font-mono"></span>
+                <button onclick="logout()" class="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg font-semibold">Logout</button>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="max-w-6xl mx-auto p-6">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white p-5 rounded-xl shadow border-l-4 border-red-500">
+            <p class="text-xs text-gray-500 font-semibold uppercase">Total Debits</p>
+            <p class="text-2xl font-bold text-red-600" id="totalDebits">loading...</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl shadow border-l-4 border-green-500">
+            <p class="text-xs text-gray-500 font-semibold uppercase">Total Income</p>
+            <p class="text-2xl font-bold text-green-600" id="totalIncome">loading...</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl shadow border-l-4 border-blue-500">
+            <p class="text-xs text-gray-500 font-semibold uppercase">Net Balance</p>
+            <p class="text-2xl font-bold text-blue-600" id="netBalance">loading...</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl shadow border-l-4 border-purple-500">
+            <p class="text-xs text-gray-500 font-semibold uppercase">Debit Entries</p>
+            <p class="text-2xl font-bold text-purple-600" id="entryCount">—</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+        <button onclick="showSection('addDebit')"   class="bg-red-500    hover:bg-red-600    text-white p-4 rounded-xl shadow font-bold text-sm">➖ Add Debit</button>
+        <button onclick="showSection('list')"       class="bg-purple-500  hover:bg-purple-600  text-white p-4 rounded-xl shadow font-bold text-sm">📋 Transactions</button>
+        <button onclick="showSection('report')"     class="bg-blue-500    hover:bg-blue-600    text-white p-4 rounded-xl shadow font-bold text-sm">📄 Finance Report</button>
+        <button onclick="showSection('wbaMembers')" class="bg-yellow-500  hover:bg-yellow-600  text-white p-4 rounded-xl shadow font-bold text-sm">🏅 WBA Members</button>
+        <button onclick="showSection('reshare')"    class="bg-orange-500  hover:bg-orange-600  text-white p-4 rounded-xl shadow font-bold text-sm">🔄 Coupon Reshare</button>
+    </div>
+
+    <div id="contentArea" class="bg-white rounded-xl shadow-lg p-6 min-h-48">
+        <p class="text-center text-gray-400 py-12">Select an option above</p>
+    </div>
+</div>
+
+<div id="execToast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-6 py-3 rounded-xl shadow-2xl text-sm font-semibold z-50 transition-opacity"></div>
+
+<script>
+// ── AUTH ──────────────────────────────────────────────────────
+const API_BASE = '';
+const SESSION_TIMEOUT = 5 * 60 * 1000;
+const SESSION_WARNING = 60 * 1000;
+
+let token = localStorage.getItem('wba_token');
+let user  = JSON.parse(localStorage.getItem('wba_user') || '{}');
+if (!token) window.location.href = '/admin-login.html';
+document.getElementById('welcomeMsg').textContent = 'Welcome, ' + (user.fullName || user.username || 'Executive');
+
+// ── SESSION TIMER ─────────────────────────────────────────────
+let lastActivity  = Date.now();
+let sessionWarned = false;
+let sessionInterval;
+
+function resetSession() {
+    lastActivity  = Date.now();
+    sessionWarned = false;
+    document.getElementById('sessionWarning').classList.add('hidden');
+}
+['click','keydown','mousemove','touchstart'].forEach(ev =>
+    document.addEventListener(ev, () => { lastActivity = Date.now(); sessionWarned = false; }, { passive: true })
+);
+
+sessionInterval = setInterval(function() {
+    var idle    = Date.now() - lastActivity;
+    var left    = SESSION_TIMEOUT - idle;
+    var leftSec = Math.max(0, Math.ceil(left / 1000));
+    var mins    = Math.floor(leftSec / 60);
+    var secs    = leftSec % 60;
+    document.getElementById('sessionTimer').textContent = mins + ':' + String(secs).padStart(2,'0');
+    document.getElementById('sessionCountdown').textContent = leftSec;
+
+    if (left <= 0) {
+        clearInterval(sessionInterval);
+        showToast('Session expired. Logging out...');
+        setTimeout(logout, 1500);
+        return;
+    }
+    if (left <= SESSION_WARNING && !sessionWarned) {
+        sessionWarned = true;
+        document.getElementById('sessionWarning').classList.remove('hidden');
+    }
+    if (left > SESSION_WARNING) {
+        document.getElementById('sessionWarning').classList.add('hidden');
+    }
+}, 1000);
+
+// ── API HELPER ────────────────────────────────────────────────
+async function apiCall(endpoint, method, body) {
+    method = method || 'GET';
+    try {
+        var opts = { method: method, headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' } };
+        if (body) opts.body = JSON.stringify(body);
+        var res = await fetch(API_BASE + endpoint, opts);
+        if (res.status === 401) { logout(); return null; }
+        return await res.json();
+    } catch(err) { console.error('apiCall error:', endpoint, err); return null; }
+}
+
+// ── SUMMARY CARDS ─────────────────────────────────────────────
+async function loadSummary() {
+    try {
+        var sumData   = await apiCall('/api/finance/summary');
+        var debitsData= await apiCall('/api/finance/debits');
+        var s         = (sumData && sumData.summary) ? sumData.summary : {};
+        var debits    = (debitsData && debitsData.debits) ? debitsData.debits : [];
+        var totalDeb  = debits.filter(function(d){ return d.approval_status === 'approved'; })
+                              .reduce(function(a,d){ return a + parseFloat(d.amount||0); }, 0);
+        var income    = parseFloat(s.totalIncome || 0);
+        var balance   = income - totalDeb;
+        document.getElementById('totalDebits').textContent = 'Rs ' + totalDeb.toLocaleString('en-IN');
+        document.getElementById('totalIncome').textContent = 'Rs ' + income.toLocaleString('en-IN');
+        document.getElementById('netBalance').textContent  = 'Rs ' + balance.toLocaleString('en-IN');
+        document.getElementById('entryCount').textContent  = debits.length;
+        document.getElementById('netBalance').className    = 'text-2xl font-bold ' + (balance >= 0 ? 'text-blue-600' : 'text-red-600');
+    } catch(e) { console.error('loadSummary:', e); }
+}
+
+// ── SECTION ROUTER ────────────────────────────────────────────
+function showSection(section) {
+    var content = document.getElementById('contentArea');
+    content.innerHTML = '<p class="text-center text-gray-400 py-12">Loading...</p>';
+    if      (section === 'addDebit')   renderAddDebit(content);
+    else if (section === 'list')       loadTransactions(content);
+    else if (section === 'report')     loadFinanceReport(content);
+    else if (section === 'wbaMembers') loadWBAMembers(content);
+    else if (section === 'reshare')    renderReshare(content);
+}
+
+// ── ADD DEBIT ─────────────────────────────────────────────────
+function renderAddDebit(content) {
+    var today = new Date().toISOString().split('T')[0];
+    content.innerHTML = '<h2 class="text-xl font-bold mb-5">Add Debit Entry</h2>'
+        + '<div class="max-w-lg space-y-4">'
+        + '<div><label class="block text-sm font-semibold mb-1">Transaction Date *</label>'
+        + '<input type="date" id="expDate" value="' + today + '" class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none"></div>'
+        + '<div><label class="block text-sm font-semibold mb-1">Amount (Rs) *</label>'
+        + '<input type="number" id="expAmount" placeholder="e.g. 5000" min="1" step="0.01" class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none"></div>'
+        + '<div><label class="block text-sm font-semibold mb-1">Category *</label>'
+        + '<select id="expCategory" class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none">'
+        + '<option value="">Select category</option>'
+        + '<option value="event">Event</option><option value="food">Food &amp; Catering</option>'
+        + '<option value="decoration">Decoration</option><option value="prasad">Prasad</option>'
+        + '<option value="sound">Sound &amp; Lighting</option><option value="transport">Transport</option>'
+        + '<option value="maintenance">Maintenance</option><option value="printing">Printing</option>'
+        + '<option value="other">Other</option></select></div>'
+        + '<div><label class="block text-sm font-semibold mb-1">Vendor / Paid To</label>'
+        + '<input type="text" id="expVendor" placeholder="e.g. Ram Caterers" class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none"></div>'
+        + '<div><label class="block text-sm font-semibold mb-1">Description *</label>'
+        + '<textarea id="expDesc" rows="2" placeholder="Brief description" class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none"></textarea></div>'
+        + '<div><label class="block text-sm font-semibold mb-1">Bill / Reference Number</label>'
+        + '<input type="text" id="expRef" placeholder="Bill no. or reference" class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none"></div>'
+        + '<div id="debitMsg" class="hidden p-3 rounded-lg text-sm"></div>'
+        + '<button id="debitBtn" onclick="submitDebit()" class="w-full py-3 bg-red-600 text-white rounded-lg font-bold hover:bg-red-700">Submit Debit Entry</button>'
+        + '<p class="text-xs text-center text-orange-500">Debits require admin approval before they are counted</p>'
+        + '</div>';
+}
+
+async function submitDebit() {
+    var date     = document.getElementById('expDate').value;
+    var amount   = document.getElementById('expAmount').value;
+    var category = document.getElementById('expCategory').value;
+    var vendor   = document.getElementById('expVendor').value;
+    var desc     = document.getElementById('expDesc').value;
+    var ref      = document.getElementById('expRef').value;
+    var msg      = document.getElementById('debitMsg');
+    var btn      = document.getElementById('debitBtn');
+    if (!date || !amount || !category || !desc) {
+        msg.className = 'p-3 rounded-lg text-sm bg-red-50 text-red-700';
+        msg.textContent = 'Please fill in Date, Amount, Category and Description.';
+        msg.classList.remove('hidden'); return;
+    }
+    btn.disabled = true; btn.textContent = 'Saving...';
+    var result = await apiCall('/api/finance/debits', 'POST', {
+        transaction_date: date, amount: parseFloat(amount),
+        expense_category: category, vendor_name: vendor,
+        description: desc, bill_reference: ref, auto_approve: false
+    });
+    if (result && result.success) {
+        msg.className = 'p-3 rounded-lg text-sm bg-green-50 text-green-700';
+        msg.textContent = 'Debit submitted! Awaiting admin approval.';
+        msg.classList.remove('hidden');
+        document.getElementById('expAmount').value = '';
+        document.getElementById('expVendor').value = '';
+        document.getElementById('expDesc').value = '';
+        document.getElementById('expRef').value = '';
+        loadSummary();
+    } else {
+        msg.className = 'p-3 rounded-lg text-sm bg-red-50 text-red-700';
+        msg.textContent = 'Failed: ' + ((result && result.message) || 'Unknown error');
+        msg.classList.remove('hidden');
+    }
+    btn.disabled = false; btn.textContent = 'Submit Debit Entry';
+}
+
+// ── TRANSACTIONS ──────────────────────────────────────────────
+async function loadTransactions(content) {
+    try {
+        var debitsData  = await apiCall('/api/finance/debits');
+        var creditsData = await apiCall('/api/finance/credits');
+        var subsRes     = await fetch(API_BASE + '/api/subscriptions').then(function(r){ return r.json(); }).catch(function(){ return []; });
+        var debits  = (debitsData  && debitsData.debits)   ? debitsData.debits   : [];
+        var credits = (creditsData && creditsData.credits) ? creditsData.credits : [];
+        var subs    = Array.isArray(subsRes) ? subsRes : [];
+        var all = [];
+        debits.forEach(function(d){ all.push({ type:'DEBIT', date:d.transaction_date, details:(d.expense_category||'') + (d.vendor_name?' - '+d.vendor_name:'') + '<br>' + (d.description||''), status:d.approval_status||'', amount:-parseFloat(d.amount||0) }); });
+        credits.forEach(function(c){ all.push({ type:'CREDIT', date:c.transaction_date, details:(c.source_name||'') + ' (' + (c.source_type||'') + ')', status:'approved', amount:+parseFloat(c.amount||0) }); });
+        subs.forEach(function(s){ all.push({ type:'SUBSCRIPTION', date:s.created_at, details:(s.name||'') + ' - Flat ' + (s.flat_number||''), status:'done', amount:+parseFloat(s.total_amount||0) }); });
+        all.sort(function(a,b){ return new Date(b.date) - new Date(a.date); });
+        if (all.length === 0) { content.innerHTML = '<h2 class="text-xl font-bold mb-4">All Transactions</h2><p class="text-gray-400 text-center py-12">No transactions yet</p>'; return; }
+        var rows = all.map(function(t, i) {
+            var tc = t.type==='DEBIT' ? 'bg-red-100 text-red-700' : t.type==='CREDIT' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700';
+            var sc = t.status==='approved'?'bg-green-100 text-green-700':t.status==='rejected'?'bg-red-100 text-red-700':t.status==='pending'?'bg-yellow-100 text-yellow-700':'bg-gray-100 text-gray-600';
+            var sc2 = t.type==='DEBIT' ? '<span class="px-2 py-0.5 rounded text-xs font-semibold '+sc+'">'+t.status.toUpperCase()+'</span>' : '<span class="text-green-600 text-xs font-semibold">Done</span>';
+            return '<tr class="'+(i%2===0?'bg-white':'bg-gray-50')+' hover:bg-blue-50">'
+                + '<td class="px-4 py-2 border text-xs">'+(t.date ? new Date(t.date).toLocaleDateString('en-IN') : '-')+'</td>'
+                + '<td class="px-4 py-2 border"><span class="px-2 py-0.5 rounded text-xs font-semibold '+tc+'">'+t.type+'</span></td>'
+                + '<td class="px-4 py-2 border text-xs">'+t.details+'</td>'
+                + '<td class="px-4 py-2 border text-xs">'+sc2+'</td>'
+                + '<td class="px-4 py-2 border text-right font-bold '+(t.amount<0?'text-red-600':'text-green-600')+'">'
+                + (t.amount<0?'-':'+')+' Rs '+Math.abs(t.amount).toLocaleString('en-IN')+'</td></tr>';
+        }).join('');
+        content.innerHTML = '<h2 class="text-xl font-bold mb-4">All Transactions</h2><div class="overflow-x-auto"><table class="w-full text-sm border-collapse"><thead><tr class="bg-gray-100"><th class="px-4 py-2 text-left border">Date</th><th class="px-4 py-2 text-left border">Type</th><th class="px-4 py-2 text-left border">Details</th><th class="px-4 py-2 text-left border">Status</th><th class="px-4 py-2 text-right border">Amount</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+    } catch(err) { content.innerHTML = '<p class="text-red-500 text-center py-8">Error: '+err.message+'</p>'; }
+}
+
+// ── FINANCE REPORT ────────────────────────────────────────────
+async function loadFinanceReport(content) {
+    try {
+        var creditsData = await apiCall('/api/finance/credits');
+        var debitsData  = await apiCall('/api/finance/debits');
+        var subsRes     = await fetch(API_BASE + '/api/subscriptions').then(function(r){ return r.json(); }).catch(function(){ return []; });
+        var credits = (creditsData && creditsData.credits) ? creditsData.credits : [];
+        var debits  = (debitsData  && debitsData.debits)   ? debitsData.debits   : [];
+        var subs    = Array.isArray(subsRes) ? subsRes : [];
+        var totalC  = credits.reduce(function(a,c){ return a+parseFloat(c.amount||0); }, 0);
+        var totalS  = subs.reduce(function(a,s){ return a+parseFloat(s.total_amount||0); }, 0);
+        var totalD  = debits.filter(function(d){ return d.approval_status==='approved'; }).reduce(function(a,d){ return a+parseFloat(d.amount||0); }, 0);
+        var income  = totalC + totalS;
+        var balance = income - totalD;
+        var now     = new Date().toLocaleString('en-IN');
+
+        var subsRows = subs.map(function(s,i){ return '<tr class="'+(i%2===0?'':'bg-gray-50')+'"><td class="px-3 py-2 border font-medium">'+(s.name||'')+'</td><td class="px-3 py-2 border">'+(s.flat_number||'')+'</td><td class="px-3 py-2 border text-xs">'+((s.wba_member||s.is_wba_member)?'WBA':'Regular')+'</td><td class="px-3 py-2 border text-right font-semibold">Rs '+parseFloat(s.total_amount||0).toLocaleString('en-IN')+'</td><td class="px-3 py-2 border text-xs">'+(s.created_at?new Date(s.created_at).toLocaleDateString('en-IN'):'')+'</td></tr>'; }).join('') || '<tr><td colspan="5" class="text-center py-3 text-gray-400 border">None</td></tr>';
+        var debRows = debits.map(function(d,i){ var sc=d.approval_status==='approved'?'bg-green-100 text-green-700':d.approval_status==='rejected'?'bg-red-100 text-red-700':'bg-yellow-100 text-yellow-700'; return '<tr class="'+(i%2===0?'':'bg-gray-50')+'"><td class="px-3 py-2 border text-xs">'+(d.transaction_date?new Date(d.transaction_date).toLocaleDateString('en-IN'):'')+'</td><td class="px-3 py-2 border capitalize text-xs">'+(d.expense_category||'')+'</td><td class="px-3 py-2 border text-xs">'+(d.vendor_name||'-')+'</td><td class="px-3 py-2 border text-xs">'+(d.description||'')+'</td><td class="px-3 py-2 border text-xs"><span class="px-2 py-0.5 rounded font-semibold '+sc+'">'+(d.approval_status||'').toUpperCase()+'</span></td><td class="px-3 py-2 border text-right font-semibold">Rs '+parseFloat(d.amount||0).toLocaleString('en-IN')+'</td></tr>'; }).join('') || '<tr><td colspan="6" class="text-center py-3 text-gray-400 border">None</td></tr>';
+
+        content.innerHTML = '<div class="flex justify-between items-center mb-4"><h2 class="text-xl font-bold">Finance Report</h2><button onclick="downloadPDF()" class="px-5 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700">Download PDF</button></div>'
+            + '<div id="reportBody">'
+            + '<div class="text-center border-b-2 border-gray-300 pb-4 mb-4"><h2 class="text-2xl font-bold text-purple-800">Webcity Bengali Association</h2><p class="text-gray-600 font-semibold">Financial Report - Durga Puja 2026</p><p class="text-xs text-gray-400 mt-1">Generated: '+now+'</p></div>'
+            + '<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">'
+            + '<div class="bg-green-50 border border-green-200 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 font-semibold uppercase">Total Income</p><p class="text-xl font-bold text-green-700">Rs '+income.toLocaleString('en-IN')+'</p></div>'
+            + '<div class="bg-blue-50 border border-blue-200 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 font-semibold uppercase">Subscriptions</p><p class="text-xl font-bold text-blue-700">Rs '+totalS.toLocaleString('en-IN')+'</p></div>'
+            + '<div class="bg-red-50 border border-red-200 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 font-semibold uppercase">Total Expenses</p><p class="text-xl font-bold text-red-700">Rs '+totalD.toLocaleString('en-IN')+'</p></div>'
+            + '<div class="bg-purple-50 border border-purple-200 rounded-lg p-4 text-center"><p class="text-xs text-gray-500 font-semibold uppercase">Net Balance</p><p class="text-xl font-bold '+(balance>=0?'text-purple-700':'text-red-700')+'">Rs '+balance.toLocaleString('en-IN')+'</p></div>'
+            + '</div>'
+            + '<h4 class="font-bold text-gray-700 mb-2 text-lg border-b pb-1">Subscriptions ('+subs.length+')</h4>'
+            + '<div class="overflow-x-auto mb-6"><table class="w-full text-sm border-collapse"><thead><tr class="bg-blue-50"><th class="px-3 py-2 text-left border">Name</th><th class="px-3 py-2 text-left border">Flat</th><th class="px-3 py-2 text-left border">Type</th><th class="px-3 py-2 text-right border">Amount</th><th class="px-3 py-2 text-left border">Date</th></tr></thead><tbody>'+subsRows+'<tr class="bg-blue-100 font-bold"><td colspan="3" class="px-3 py-2 border text-right">Total</td><td class="px-3 py-2 border text-right">Rs '+totalS.toLocaleString('en-IN')+'</td><td class="border"></td></tr></tbody></table></div>'
+            + '<h4 class="font-bold text-gray-700 mb-2 text-lg border-b pb-1">Expenses / Debits ('+debits.length+')</h4>'
+            + '<div class="overflow-x-auto mb-4"><table class="w-full text-sm border-collapse"><thead><tr class="bg-red-50"><th class="px-3 py-2 text-left border">Date</th><th class="px-3 py-2 text-left border">Category</th><th class="px-3 py-2 text-left border">Vendor</th><th class="px-3 py-2 text-left border">Description</th><th class="px-3 py-2 text-left border">Status</th><th class="px-3 py-2 text-right border">Amount</th></tr></thead><tbody>'+debRows+'<tr class="bg-red-100 font-bold"><td colspan="5" class="px-3 py-2 border text-right">Approved Total</td><td class="px-3 py-2 border text-right">Rs '+totalD.toLocaleString('en-IN')+'</td></tr></tbody></table></div>'
+            + '<div class="border-t-2 border-gray-300 pt-4 flex justify-between text-xs text-gray-500"><span>WBA Durga Puja 2026</span><span>Net Balance: <strong class="'+(balance>=0?'text-green-700':'text-red-700')+'">Rs '+balance.toLocaleString('en-IN')+'</strong></span></div>'
+            + '</div>';
+    } catch(err) { content.innerHTML = '<p class="text-red-500 text-center py-8">Error: '+err.message+'</p>'; }
+}
+
+function downloadPDF() {
+    var el = document.getElementById('reportBody');
+    if (!el) { alert('Open Finance Report first'); return; }
+    var w = window.open('', '_blank');
+    w.document.write('<!DOCTYPE html><html><head><title>WBA Finance Report 2026</title><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial,sans-serif;font-size:11px;color:#1a1a1a;padding:20px}h2{font-size:18px;color:#4c1d95;text-align:center}h4{font-size:13px;margin:16px 0 6px;border-bottom:1px solid #ccc;padding-bottom:4px}table{width:100%;border-collapse:collapse;margin-bottom:16px}th{background:#f3f4f6;font-weight:700;font-size:10px}th,td{border:1px solid #d1d5db;padding:5px 8px;text-align:left}td:last-child,th:last-child{text-align:right}tr:nth-child(even){background:#f9fafb}@media print{body{padding:10px}}</style></head><body>' + el.innerHTML + '</body></html>');
+    w.document.close(); setTimeout(function(){ w.focus(); w.print(); }, 500);
+}
+
+// ── WBA MEMBERS ───────────────────────────────────────────────
+async function loadWBAMembers(content) {
+    try {
+        var membersData = await apiCall('/api/wba/members');
+        var statsData   = await apiCall('/api/wba/stats');
+        var members = (membersData && membersData.members) ? membersData.members : [];
+        var s       = (statsData && statsData.stats) ? statsData.stats : {};
+        var fam = members.reduce(function(a,m){ return a+parseInt(m.members0_5||0)+parseInt(m.members6_9||0)+parseInt(m.members10_plus||0); }, 0);
+        var rev = members.reduce(function(a,m){ return a+parseFloat(m.total_amount||0); }, 0);
+        window._wbaData = members;
+
+        var rows = members.length === 0 ? '<tr><td colspan="10" class="text-center py-8 text-gray-400">No WBA Members yet</td></tr>'
+            : members.map(function(m,i){
+                var f = parseInt(m.members0_5||0)+parseInt(m.members6_9||0)+parseInt(m.members10_plus||0);
+                return '<tr class="'+(i%2===0?'bg-white':'bg-yellow-50')+' hover:bg-yellow-100">'
+                    + '<td class="px-4 py-2 border text-gray-400">'+(i+1)+'</td>'
+                    + '<td class="px-4 py-2 border font-semibold">'+(m.name||'')+'</td>'
+                    + '<td class="px-4 py-2 border"><span class="px-2 py-0.5 bg-purple-100 text-purple-800 rounded text-xs font-semibold">'+(m.flat_number||'')+'</span></td>'
+                    + '<td class="px-4 py-2 border">'+(m.mobile||'')+'</td>'
+                    + '<td class="px-4 py-2 border text-center">'+(m.members0_5||0)+'</td>'
+                    + '<td class="px-4 py-2 border text-center">'+(m.members6_9||0)+'</td>'
+                    + '<td class="px-4 py-2 border text-center">'+(m.members10_plus||0)+'</td>'
+                    + '<td class="px-4 py-2 border text-center font-semibold text-purple-700">'+f+'</td>'
+                    + '<td class="px-4 py-2 border text-right font-semibold text-green-700">Rs '+parseFloat(m.total_amount||0).toLocaleString('en-IN')+'</td>'
+                    + '<td class="px-4 py-2 border text-xs text-gray-500">'+(m.created_at?new Date(m.created_at).toLocaleDateString('en-IN'):'')+'</td>'
+                    + '</tr>';
+              }).join('');
+
+        content.innerHTML = '<h2 class="text-xl font-bold mb-4">WBA Members (Rs 6,501 Plan)</h2>'
+            + '<div class="grid grid-cols-3 gap-4 mb-5">'
+            + '<div class="bg-yellow-50 border border-yellow-200 rounded-xl p-4 text-center"><p class="text-xs text-gray-500 font-semibold uppercase">Members</p><p class="text-2xl font-bold text-yellow-700">'+(s.totalMembers||members.length)+'</p></div>'
+            + '<div class="bg-green-50 border border-green-200 rounded-xl p-4 text-center"><p class="text-xs text-gray-500 font-semibold uppercase">Total Family</p><p class="text-2xl font-bold text-green-700">'+(s.totalFamily||fam)+'</p></div>'
+            + '<div class="bg-purple-50 border border-purple-200 rounded-xl p-4 text-center"><p class="text-xs text-gray-500 font-semibold uppercase">Revenue</p><p class="text-2xl font-bold text-purple-700">Rs '+parseFloat(s.totalRevenue||rev).toLocaleString('en-IN')+'</p></div>'
+            + '</div>'
+            + '<input type="text" id="wbaSearchExec" placeholder="Search by name, flat or mobile..." oninput="filterWBAExec()" class="w-full mb-4 px-4 py-2 border-2 border-gray-300 rounded-lg focus:outline-none">'
+            + '<div class="overflow-x-auto"><table class="w-full text-sm border-collapse shadow rounded-lg overflow-hidden">'
+            + '<thead><tr class="bg-yellow-50"><th class="px-4 py-3 text-left border">#</th><th class="px-4 py-3 text-left border">Name</th><th class="px-4 py-3 text-left border">Flat</th><th class="px-4 py-3 text-left border">Mobile</th><th class="px-4 py-3 text-center border">0-5</th><th class="px-4 py-3 text-center border">6-9</th><th class="px-4 py-3 text-center border">10+</th><th class="px-4 py-3 text-center border">Total</th><th class="px-4 py-3 text-right border">Amount</th><th class="px-4 py-3 text-left border">Joined</th></tr></thead>'
+            + '<tbody id="wbaBodyExec">'+rows+'</tbody></table></div>';
+    } catch(err) { content.innerHTML = '<p class="text-red-500 text-center py-8">Error: '+err.message+'</p>'; }
+}
+
+function filterWBAExec() {
+    var q    = (document.getElementById('wbaSearchExec').value || '').toLowerCase();
+    var data = window._wbaData || [];
+    var list = q ? data.filter(function(m){ return (m.name||'').toLowerCase().indexOf(q)>=0 || (m.flat_number||'').toLowerCase().indexOf(q)>=0 || (m.mobile||'').indexOf(q)>=0; }) : data;
+    var tbody = document.getElementById('wbaBodyExec');
+    if (!tbody) return;
+    if (list.length === 0) { tbody.innerHTML = '<tr><td colspan="10" class="text-center py-6 text-gray-400">No results</td></tr>'; return; }
+    tbody.innerHTML = list.map(function(m,i){
+        var f = parseInt(m.members0_5||0)+parseInt(m.members6_9||0)+parseInt(m.members10_plus||0);
+        return '<tr class="'+(i%2===0?'bg-white':'bg-yellow-50')+'"><td class="px-4 py-2 border text-gray-400">'+(i+1)+'</td><td class="px-4 py-2 border font-semibold">'+(m.name||'')+'</td><td class="px-4 py-2 border"><span class="px-2 py-0.5 bg-purple-100 text-purple-800 rounded text-xs font-semibold">'+(m.flat_number||'')+'</span></td><td class="px-4 py-2 border">'+(m.mobile||'')+'</td><td class="px-4 py-2 border text-center">'+(m.members0_5||0)+'</td><td class="px-4 py-2 border text-center">'+(m.members6_9||0)+'</td><td class="px-4 py-2 border text-center">'+(m.members10_plus||0)+'</td><td class="px-4 py-2 border text-center font-semibold text-purple-700">'+f+'</td><td class="px-4 py-2 border text-right font-semibold text-green-700">Rs '+parseFloat(m.total_amount||0).toLocaleString('en-IN')+'</td><td class="px-4 py-2 border text-xs text-gray-500">'+(m.created_at?new Date(m.created_at).toLocaleDateString('en-IN'):'')+'</td></tr>';
+    }).join('');
+}
+
+// ── COUPON RESHARE ────────────────────────────────────────────
+function renderReshare(content) {
+    content.innerHTML = '<h2 class="text-xl font-bold mb-2">Coupon Reshare</h2>'
+        + '<p class="text-gray-500 text-sm mb-5">Search subscriber by name, flat or mobile to view and reshare their coupons.</p>'
+        + '<div class="flex gap-3 mb-6"><input type="text" id="reshareSearch" placeholder="Flat no., name or mobile..." oninput="searchReshare()" class="flex-1 px-4 py-3 border-2 border-gray-300 rounded-xl focus:outline-none text-base">'
+        + '<button onclick="searchReshare()" class="px-6 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-xl font-bold">Search</button></div>'
+        + '<div id="reshareResults"><p class="text-center text-gray-400 py-10">Enter a name, flat number or mobile to search</p></div>';
+}
+
+var _reshareTimer = null;
+async function searchReshare() {
+    clearTimeout(_reshareTimer);
+    _reshareTimer = setTimeout(async function() {
+        var inp   = document.getElementById('reshareSearch');
+        var panel = document.getElementById('reshareResults');
+        if (!inp || !panel) return;
+        var q = inp.value.trim();
+        if (q.length < 2) { panel.innerHTML = '<p class="text-center text-gray-400 py-10">Enter at least 2 characters</p>'; return; }
+        panel.innerHTML = '<p class="text-center text-gray-400 py-6">Searching...</p>';
+        var res  = await apiCall('/api/coupons/lookup?q=' + encodeURIComponent(q));
+        var list = (res && res.coupons) ? res.coupons : [];
+        renderReshareResults(list, q);
+    }, 350);
+}
+
+function renderReshareResults(coupons, q) {
+    var panel = document.getElementById('reshareResults');
+    if (!panel) return;
+    if (coupons.length === 0) { panel.innerHTML = '<p class="text-center text-gray-400 py-10">No coupons found for "' + q + '"</p>'; return; }
+
+    var grouped = {};
+    coupons.forEach(function(c) {
+        var key = c.subscription_id || c.flat_number;
+        if (!grouped[key]) grouped[key] = { name:c.subscriber_name, flat:c.flat_number, mobile:c.mobile, coupons:[] };
+        grouped[key].coupons.push(c);
+    });
+
+    var sb = function(s){ return {active:'bg-green-100 text-green-800', redeemed:'bg-red-100 text-red-800', cancelled:'bg-gray-100 text-gray-600'}[s] || 'bg-gray-100 text-gray-600'; };
+    var html = Object.values(grouped).map(function(sub) {
+        var couponRows = sub.coupons.map(function(c) {
+            var safeName   = (sub.name  ||'').replace(/'/g, "\\'");
+            var safeMobile = (sub.mobile||'').replace(/'/g, "\\'");
+            var safeFlat   = (sub.flat  ||'').replace(/'/g, "\\'");
+            var actions = '';
+            if (c.status === 'active') {
+                actions = '<div class="flex gap-2 flex-wrap">'
+                    + '<button onclick="execCopyCode(\'' + c.coupon_code + '\')" class="px-3 py-1 bg-blue-500 hover:bg-blue-600 text-white rounded text-xs font-semibold">Copy</button>'
+                    + '<button onclick="execWhatsApp(\'' + c.coupon_code + '\',\'' + safeName + '\',\'' + safeMobile + '\',\'' + safeFlat + '\')" class="px-3 py-1 bg-green-500 hover:bg-green-600 text-white rounded text-xs font-semibold">WhatsApp</button>'
+                    + '<button onclick="execReissue(' + c.id + ')" class="px-3 py-1 bg-orange-500 hover:bg-orange-600 text-white rounded text-xs font-semibold">Reissue</button>'
+                    + '</div>';
+            } else if (c.status === 'redeemed') {
+                actions = '<span class="text-xs text-gray-400">Already redeemed</span>';
+            } else {
+                actions = '<button onclick="execReissue(' + c.id + ')" class="px-3 py-1 bg-orange-500 hover:bg-orange-600 text-white rounded text-xs font-semibold">Reissue</button>';
+            }
+            return '<tr class="border-t hover:bg-gray-50">'
+                + '<td class="px-4 py-3 font-mono font-semibold text-purple-800 text-xs">'+c.coupon_code+'</td>'
+                + '<td class="px-4 py-3 capitalize text-xs">'+(c.age_category||'')+'</td>'
+                + '<td class="px-4 py-3 text-xs">'+(c.coupon_type==='wba_member'?'<span class="bg-purple-100 text-purple-700 px-2 py-0.5 rounded text-xs font-semibold">WBA</span>':'Regular')+'</td>'
+                + '<td class="px-4 py-3 capitalize text-xs">'+(c.food_preference||'')+'</td>'
+                + '<td class="px-4 py-3"><span class="px-2 py-1 rounded text-xs font-semibold '+sb(c.status)+'">'+(c.status||'').toUpperCase()+'</span></td>'
+                + '<td class="px-4 py-3">'+actions+'</td>'
+                + '</tr>';
+        }).join('');
+        return '<div class="border border-gray-200 rounded-xl mb-4 overflow-hidden shadow-sm">'
+            + '<div class="bg-orange-50 px-5 py-3 flex justify-between items-center">'
+            + '<div><span class="font-bold text-gray-800">'+(sub.name||'Unknown')+'</span><span class="ml-3 px-2 py-0.5 bg-purple-100 text-purple-800 rounded text-xs font-semibold">Flat '+(sub.flat||'')+'</span></div>'
+            + '<span class="text-sm text-gray-500">'+(sub.mobile||'')+'</span></div>'
+            + '<div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="bg-gray-50 text-xs uppercase text-gray-500"><th class="px-4 py-2 text-left">Code</th><th class="px-4 py-2 text-left">Age</th><th class="px-4 py-2 text-left">Type</th><th class="px-4 py-2 text-left">Food</th><th class="px-4 py-2 text-left">Status</th><th class="px-4 py-2 text-left">Actions</th></tr></thead><tbody>'
+            + couponRows + '</tbody></table></div></div>';
+    }).join('');
+    panel.innerHTML = html;
+}
+
+function execCopyCode(code) {
+    navigator.clipboard.writeText(code).then(function(){ showToast('Copied: ' + code); });
+}
+
+function execWhatsApp(code, name, mobile, flat) {
+    var msg = encodeURIComponent('Dear ' + name + ' (Flat ' + flat + '),\n\nYour WBA Durga Puja 2026 coupon code is:\n\n* ' + code + ' *\n\nPresent this at the venue entry.\n\n- WBA Team');
+    var num = (mobile || '').replace(/\D/g, '');
+    window.open(num ? 'https://wa.me/91' + num + '?text=' + msg : 'https://wa.me/?text=' + msg, '_blank');
+}
+
+async function execReissue(couponId) {
+    if (!confirm('Reissue this coupon? Old code will be cancelled and a new code generated.')) return;
+    var result = await apiCall('/api/coupons/' + couponId + '/reissue', 'POST');
+    if (result && result.success) {
+        var s = result.subscriber || {};
+        var panel = document.getElementById('reshareResults');
+        if (panel) {
+            var banner = document.createElement('div');
+            banner.className = 'bg-green-50 border-2 border-green-400 rounded-xl p-5 mb-5';
+            var safeName   = (s.name   ||'').replace(/'/g, "\\'");
+            var safeMobile = (s.mobile ||'').replace(/'/g, "\\'");
+            var safeFlat   = (s.flat_number||'').replace(/'/g, "\\'");
+            banner.innerHTML = '<p class="font-bold text-green-800 text-lg mb-3">Coupon Reissued!</p>'
+                + '<div class="bg-white border border-dashed border-green-400 rounded-lg p-4 text-center mb-4"><p class="text-xs text-gray-500 mb-1 uppercase font-semibold">New Coupon Code</p><p class="text-2xl font-bold font-mono tracking-widest text-purple-800 select-all">'+result.newCode+'</p></div>'
+                + '<p class="text-sm text-gray-600 mb-3"><strong>'+(s.name||'')+'</strong> - Flat '+(s.flat_number||'')+' - '+(s.mobile||'')+'</p>'
+                + '<div class="flex gap-3">'
+                + '<button onclick="execCopyCode(\''+result.newCode+'\')" class="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold text-sm">Copy Code</button>'
+                + '<button onclick="execWhatsApp(\''+result.newCode+'\',\''+safeName+'\',\''+safeMobile+'\',\''+safeFlat+'\')" class="flex-1 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg font-semibold text-sm">WhatsApp</button>'
+                + '</div>';
+            panel.insertBefore(banner, panel.firstChild);
+        }
+        showToast('New code: ' + result.newCode);
+        searchReshare();
+    } else {
+        alert('Failed: ' + ((result && result.message) || 'Unknown error'));
+    }
+}
+
+// ── TOAST ─────────────────────────────────────────────────────
+var _toastTimer = null;
+function showToast(msg) {
+    var t = document.getElementById('execToast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    t.style.opacity = '1';
+    clearTimeout(_toastTimer);
+    _toastTimer = setTimeout(function(){ t.style.opacity = '0'; setTimeout(function(){ t.classList.add('hidden'); }, 400); }, 3000);
+}
+
+// ── LOGOUT ────────────────────────────────────────────────────
+function logout() {
+    clearInterval(sessionInterval);
+    localStorage.removeItem('wba_token');
+    localStorage.removeItem('wba_user');
+    window.location.href = '/admin-login.html';
+}
+
+window.addEventListener('load', function() {
+    loadSummary();
+    showSection('addDebit');
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+FROM ubuntu:22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y \
+    curl gnupg mysql-server supervisor wget nano net-tools \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN curl -fsSL https://deb.nodesource.com/setup_18.x | bash - \
+    && apt-get install -y nodejs
+
+WORKDIR /app
+
+# Copy only files that actually exist in the package
+COPY backend/package.json        ./backend/
+COPY backend/server.js           ./backend/
+COPY backend/init-database.sql   ./backend/
+COPY backend/init-finance-tables.sql ./backend/
+COPY backend/migrate.sql         ./backend/
+COPY backend/test-data.sql       ./backend/
+COPY backend/routes              ./backend/routes/
+COPY backend/migrations          ./backend/migrations/
+
+WORKDIR /app/backend
+RUN npm install --production
+
+# MySQL setup
+RUN mkdir -p /var/run/mysqld /var/lib/mysql /var/lib/mysql-files /var/log/mysql && \
+    chown -R mysql:mysql /var/run/mysqld /var/lib/mysql /var/lib/mysql-files /var/log/mysql && \
+    chmod 755 /var/run/mysqld && chmod 750 /var/lib/mysql /var/lib/mysql-files && \
+    usermod -d /var/lib/mysql/ mysql
+
+RUN echo "[mysqld]"                          >  /etc/mysql/mysql.conf.d/custom.cnf && \
+    echo "bind-address = 0.0.0.0"           >> /etc/mysql/mysql.conf.d/custom.cnf && \
+    echo "max_connections = 200"             >> /etc/mysql/mysql.conf.d/custom.cnf && \
+    echo "innodb_buffer_pool_size = 256M"   >> /etc/mysql/mysql.conf.d/custom.cnf && \
+    echo "user = mysql"                      >> /etc/mysql/mysql.conf.d/custom.cnf && \
+    echo "datadir = /var/lib/mysql"          >> /etc/mysql/mysql.conf.d/custom.cnf && \
+    echo "skip-log-bin"                      >> /etc/mysql/mysql.conf.d/custom.cnf
+
+RUN mkdir -p /app/uploads/bills && chmod -R 755 /app/uploads
+
+COPY docker-backend/supervisord-backend.conf /etc/supervisor/conf.d/supervisord.conf
+COPY docker-backend/startup-backend.sh       /app/startup.sh
+COPY docker-backend/capture-error.sh         /app/capture-error.sh
+RUN chmod +x /app/startup.sh /app/capture-error.sh
+
+EXPOSE 4000 3306
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=90s --retries=5 \
+    CMD curl -f http://localhost:4000/health || exit 1
+
+CMD ["/app/startup.sh"]

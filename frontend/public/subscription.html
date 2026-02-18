@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registration - WBA Durga Puja 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="/shared/config.js"></script>
+</head>
+<body class="bg-gradient-to-br from-purple-50 via-white to-purple-50">
+    <!-- Navigation -->
+    <nav class="bg-gradient-to-r from-purple-900 to-purple-700 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <img src="/wba-logo.png" alt="WBA" class="h-12 w-auto">
+                    <div>
+                        <h1 class="text-2xl font-bold">Webcity Bengali Association</h1>
+                        <p class="text-sm text-purple-200">Durga Puja 2026 - Registration</p>
+                    </div>
+                </div>
+                <a href="/home" class="px-4 py-2 bg-white text-purple-900 rounded-lg font-semibold hover:bg-purple-50">
+                    🏠 Home
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-6xl mx-auto px-4 py-8">
+        <!-- Success Message -->
+        <div id="successMessage" class="hidden mb-8 bg-green-50 border-2 border-green-500 rounded-xl p-8 text-center">
+            <div class="text-6xl mb-4">🎉</div>
+            <h2 class="text-2xl font-bold text-green-800 mb-4">Registration Successful!</h2>
+            <p class="text-green-700 mb-4">Payment completed successfully!</p>
+            <p class="text-green-600 mb-6">✅ Coupons will be sent to your WhatsApp number shortly.</p>
+            <div class="flex gap-4 justify-center">
+                <button onclick="location.reload()" class="px-6 py-3 bg-purple-600 text-white rounded-lg font-semibold hover:bg-purple-700">
+                    Register Another
+                </button>
+                <a href="/home" class="px-6 py-3 bg-gray-600 text-white rounded-lg font-semibold hover:bg-gray-700">
+                    Go Home
+                </a>
+            </div>
+        </div>
+
+        <!-- Registration Form -->
+        <div id="registrationForm" class="bg-white rounded-xl shadow-xl p-8">
+            <h2 class="text-3xl font-bold text-gray-800 mb-6 text-center">Durga Puja 2026 Registration</h2>
+            
+            <form id="subscriptionForm" onsubmit="handleSubmit(event)">
+                <!-- Step 1: Basic Info -->
+                <div class="mb-8">
+                    <h3 class="text-xl font-bold text-purple-900 mb-4 flex items-center gap-2">
+                        <span class="bg-purple-600 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm">1</span>
+                        Basic Information
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Full Name *</label>
+                            <input type="text" id="name" required
+                                class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none"
+                                placeholder="Enter your full name">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Flat Number *</label>
+                            <input type="text" id="flatNumber" required
+                                class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none"
+                                placeholder="e.g., A-101">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Mobile Number *</label>
+                            <input type="tel" id="mobile" required pattern="[0-9]{10}"
+                                class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none"
+                                placeholder="10-digit mobile number">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">WhatsApp Number * <span class="text-xs text-purple-600">(Coupons will be sent here)</span></label>
+                            <input type="tel" id="whatsapp" required pattern="[0-9]{10}"
+                                class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none"
+                                placeholder="10-digit WhatsApp number">
+                            <label class="flex items-center mt-2">
+                                <input type="checkbox" id="sameAsMobile" onchange="copySameAsMobile()"
+                                    class="w-4 h-4 text-purple-600 border-gray-300 rounded">
+                                <span class="ml-2 text-sm text-gray-600">Same as mobile number</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: Subscription Plan -->
+                <div class="mb-8">
+                    <h3 class="text-xl font-bold text-purple-900 mb-4 flex items-center gap-2">
+                        <span class="bg-purple-600 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm">2</span>
+                        Subscription Plan
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="subscription" value="6501" required class="peer sr-only" onchange="updatePricing()">
+                            <div class="border-2 border-gray-300 rounded-lg p-6 peer-checked:border-purple-600 peer-checked:bg-purple-50 hover:border-purple-400 transition-all h-full">
+                                <div class="flex items-center justify-between mb-3">
+                                    <h4 class="text-lg font-bold text-gray-800">WBA Member</h4>
+                                    <span class="text-2xl font-bold text-purple-600">₹6,501</span>
+                                </div>
+                                <ul class="text-sm text-gray-600 space-y-2">
+                                    <li>✅ Food coupons for all members</li>
+                                    <li>✅ WBA membership for 1 year</li>
+                                    <li>✅ Priority access to events</li>
+                                    <li>✅ WhatsApp coupon delivery</li>
+                                    <li>✅ Additional benefits</li>
+                                </ul>
+                            </div>
+                        </label>
+
+                        <label class="cursor-pointer">
+                            <input type="radio" name="subscription" value="2001" required class="peer sr-only" onchange="updatePricing()">
+                            <div class="border-2 border-gray-300 rounded-lg p-6 peer-checked:border-blue-600 peer-checked:bg-blue-50 hover:border-blue-400 transition-all h-full">
+                                <div class="flex items-center justify-between mb-3">
+                                    <h4 class="text-lg font-bold text-gray-800">Regular</h4>
+                                    <span class="text-2xl font-bold text-blue-600">₹2,001</span>
+                                </div>
+                                <ul class="text-sm text-gray-600 space-y-2">
+                                    <li>✅ Food coupons for upto 4 family members</li>
+                                    <li>✅ Access to Durga Puja events</li>
+                                    <li>✅ WhatsApp coupon delivery</li>
+                                    <li>✅ Community participation</li>
+                                    <li class="text-orange-600 font-semibold">💰 ₹350/person for members beyond 4</li>
+                                </ul>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Step 3: Family Members with Food Preferences -->
+                <div class="mb-8">
+                    <h3 class="text-xl font-bold text-purple-900 mb-4 flex items-center gap-2">
+                        <span class="bg-purple-600 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm">3</span>
+                        Family Members & Food Preferences
+                    </h3>
+                    
+                    <!-- Age 0-5 -->
+                    <div class="mb-6 border-2 border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-4">
+                            <label class="block text-sm font-bold text-gray-700">👶 Age 0-5 years</label>
+                            <input type="number" id="members0_5" min="0" max="20" value="0" onchange="updateFoodPreferences('0_5')"
+                                class="w-24 px-3 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none text-center font-bold">
+                        </div>
+                        <div id="food_0_5" class="hidden space-y-2"></div>
+                    </div>
+
+                    <!-- Age 6-9 -->
+                    <div class="mb-6 border-2 border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-4">
+                            <label class="block text-sm font-bold text-gray-700">🧒 Age 6-9 years</label>
+                            <input type="number" id="members6_9" min="0" max="20" value="0" onchange="updateFoodPreferences('6_9')"
+                                class="w-24 px-3 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none text-center font-bold">
+                        </div>
+                        <div id="food_6_9" class="hidden space-y-2"></div>
+                    </div>
+
+                    <!-- Age 10+ -->
+                    <div class="mb-6 border-2 border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-4">
+                            <label class="block text-sm font-bold text-gray-700">👨 Age 10+ years</label>
+                            <input type="number" id="members10Plus" min="0" max="20" value="0" onchange="updateFoodPreferences('10Plus')"
+                                class="w-24 px-3 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none text-center font-bold">
+                        </div>
+                        <div id="food_10Plus" class="hidden space-y-2"></div>
+                    </div>
+                </div>
+
+                <!-- Step 4: Additional Guests -->
+                <div class="mb-8">
+                    <h3 class="text-xl font-bold text-purple-900 mb-4 flex items-center gap-2">
+                        <span class="bg-purple-600 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm">4</span>
+                        Additional Guests
+                        <span class="text-sm font-normal text-gray-600">(Optional)</span>
+                    </h3>
+                    
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                        <p class="text-sm text-blue-800">💡 Invite additional guests beyond your family members. Each guest gets a food coupon.</p>
+                    </div>
+
+                    <!-- Age 0-5 Guests -->
+                    <div class="mb-6 border-2 border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-4">
+                            <label class="block text-sm font-bold text-gray-700">👶 Guests (Age 0-5)</label>
+                            <input type="number" id="guests0_5" min="0" max="20" value="0" onchange="updateGuestFoodPreferences('0_5')"
+                                class="w-24 px-3 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none text-center font-bold">
+                        </div>
+                        <div id="guestFood_0_5" class="hidden space-y-2"></div>
+                    </div>
+
+                    <!-- Age 6-9 Guests -->
+                    <div class="mb-6 border-2 border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-4">
+                            <label class="block text-sm font-bold text-gray-700">🧒 Guests (Age 6-9)</label>
+                            <input type="number" id="guests6_9" min="0" max="20" value="0" onchange="updateGuestFoodPreferences('6_9')"
+                                class="w-24 px-3 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none text-center font-bold">
+                        </div>
+                        <div id="guestFood_6_9" class="hidden space-y-2"></div>
+                    </div>
+
+                    <!-- Age 10+ Guests -->
+                    <div class="mb-6 border-2 border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-4">
+                            <label class="block text-sm font-bold text-gray-700">👨 Guests (Age 10+)</label>
+                            <input type="number" id="guests10Plus" min="0" max="20" value="0" onchange="updateGuestFoodPreferences('10Plus')"
+                                class="w-24 px-3 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none text-center font-bold">
+                        </div>
+                        <div id="guestFood_10Plus" class="hidden space-y-2"></div>
+                    </div>
+                </div>
+
+                <!-- Price Summary -->
+                <div class="mb-8 bg-gradient-to-r from-purple-50 to-blue-50 border-2 border-purple-300 rounded-lg p-6">
+                    <h3 class="text-xl font-bold text-purple-900 mb-4">💰 Payment Summary</h3>
+                    
+                    <!-- Validation Message -->
+                    <div id="validationMessage" class="mb-4"></div>
+                    
+                    <div class="space-y-3">
+                        <!-- Base Plan -->
+                        <div class="bg-white rounded-lg p-4 border border-purple-200">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="font-semibold text-gray-800">Subscription Plan:</span>
+                                <span class="text-xl font-bold text-purple-600" id="planPrice">₹0</span>
+                            </div>
+                            
+                            <!-- Charges Breakdown -->
+                            <div id="chargesBreakdown" class="space-y-2 text-sm"></div>
+                        </div>
+                        
+                        <!-- Summary Info -->
+                        <div class="grid grid-cols-3 gap-3 text-sm">
+                            <div class="bg-white rounded-lg p-3 border border-gray-200 text-center">
+                                <div class="text-gray-600 mb-1">Family Members</div>
+                                <div class="text-2xl font-bold text-gray-800" id="totalMembers">0</div>
+                            </div>
+                            <div class="bg-white rounded-lg p-3 border border-gray-200 text-center">
+                                <div class="text-gray-600 mb-1">Guests</div>
+                                <div class="text-2xl font-bold text-gray-800" id="totalGuests">0</div>
+                            </div>
+                            <div class="bg-white rounded-lg p-3 border border-gray-200 text-center">
+                                <div class="text-gray-600 mb-1">Total Coupons</div>
+                                <div class="text-2xl font-bold text-purple-600" id="totalCoupons">0</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Total Amount -->
+                        <div class="bg-purple-600 text-white rounded-lg p-4">
+                            <div class="flex justify-between items-center">
+                                <span class="text-lg font-semibold">Total Amount to Pay:</span>
+                                <span class="text-3xl font-bold" id="totalAmount">₹0</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                        <p class="text-sm font-semibold text-blue-900 mb-2">📋 Pricing Rules:</p>
+                        <ul class="text-xs text-blue-800 space-y-1">
+                            <li>✅ <strong>WBA Member (₹6,501):</strong> Unlimited family members included</li>
+                            <li>✅ <strong>Regular (₹2,001):</strong> Includes 4 family members (excluding 0-5 age)</li>
+                            <li>💰 <strong>Extra Members:</strong> ₹350 per person (if exceeds Regular plan limit)</li>
+                            <li>💰 <strong>Additional Guests:</strong> ₹350 per guest (excluding 0-5 age)</li>
+                            <li>🎁 <strong>Age 0-5:</strong> FREE coupons (no charges)</li>
+                        </ul>
+                    </div>
+                    
+                    <p class="text-xs text-gray-600 mt-4 text-center">💳 Pay via UPI (BHIM, Google Pay, PhonePe, Paytm, etc.)</p>
+                </div>
+
+                <!-- Loading State -->
+                <div id="loadingState" class="hidden text-center py-8">
+                    <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mb-4"></div>
+                    <p class="text-gray-600">Processing your registration...</p>
+                </div>
+
+                <!-- Error Message -->
+                <div id="errorMessage" class="hidden mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700"></div>
+
+                <!-- Submit Button -->
+                <div class="flex gap-4">
+                    <button type="button" onclick="window.location.href='/home'" 
+                        class="flex-1 px-6 py-3 bg-gray-200 text-gray-800 rounded-lg font-semibold hover:bg-gray-300 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" id="submitBtn"
+                        class="flex-1 px-6 py-3 bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-lg font-semibold hover:from-purple-700 hover:to-purple-800 transition-colors shadow-lg">
+                        💳 Proceed to Payment
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- UPI Payment Modal -->
+    <div id="upiPaymentModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="bg-gradient-to-r from-purple-600 to-blue-600 text-white p-6 rounded-t-2xl">
+                <h2 class="text-2xl font-bold text-center">💳 UPI Payment</h2>
+                <p class="text-center text-purple-100 mt-2">Scan QR code or pay with any UPI app</p>
+            </div>
+            
+            <div class="p-8">
+                <!-- Amount Display -->
+                <div class="text-center mb-6 bg-purple-50 rounded-xl p-6">
+                    <p class="text-gray-600 mb-2">Amount to Pay</p>
+                    <p class="text-4xl font-bold text-purple-900" id="upiAmount">₹0</p>
+                </div>
+
+                <!-- QR Code Section -->
+                <div class="mb-8">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4 text-center">📱 Scan QR Code</h3>
+                    <div class="flex justify-center bg-white border-4 border-purple-200 rounded-xl p-4">
+                        <div id="qrCode"></div>
+                    </div>
+                    <p class="text-sm text-center text-gray-600 mt-4">Scan with BHIM, Google Pay, PhonePe, Paytm, or any UPI app</p>
+                </div>
+
+                <!-- UPI Details -->
+                <div class="mb-6 bg-gray-50 rounded-xl p-6">
+                    <h3 class="font-bold text-gray-800 mb-4">💼 Payment Details:</h3>
+                    <div class="space-y-3 text-sm">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">UPI ID:</span>
+                            <span class="font-mono font-semibold text-purple-900" id="upiIdDisplay"></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Transaction ID:</span>
+                            <span class="font-mono text-xs text-gray-800" id="transactionIdDisplay"></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Payee:</span>
+                            <span class="font-semibold text-gray-800">Webcity Bengali Association</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Pay Buttons -->
+                <div class="mb-6">
+                    <h3 class="font-bold text-gray-800 mb-3 text-center">Or pay directly with:</h3>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button id="bhimBtn" class="flex items-center justify-center gap-2 bg-gradient-to-r from-orange-500 to-orange-600 text-white px-4 py-3 rounded-lg font-semibold hover:from-orange-600 hover:to-orange-700 transition-all">
+                            <span class="text-2xl">🇮🇳</span>
+                            <span>BHIM UPI</span>
+                        </button>
+                        <button id="gpayBtn" class="flex items-center justify-center gap-2 bg-gradient-to-r from-blue-500 to-blue-600 text-white px-4 py-3 rounded-lg font-semibold hover:from-blue-600 hover:to-blue-700 transition-all">
+                            <span class="text-2xl">G</span>
+                            <span>Google Pay</span>
+                        </button>
+                        <button id="phonepeBtn" class="flex items-center justify-center gap-2 bg-gradient-to-r from-purple-500 to-purple-600 text-white px-4 py-3 rounded-lg font-semibold hover:from-purple-600 hover:to-purple-700 transition-all">
+                            <span class="text-2xl">📱</span>
+                            <span>PhonePe</span>
+                        </button>
+                        <button id="paytmBtn" class="flex items-center justify-center gap-2 bg-gradient-to-r from-blue-400 to-blue-500 text-white px-4 py-3 rounded-lg font-semibold hover:from-blue-500 hover:to-blue-600 transition-all">
+                            <span class="text-2xl">💰</span>
+                            <span>Paytm</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Instructions -->
+                <div class="mb-6 bg-blue-50 border-l-4 border-blue-400 p-4 rounded">
+                    <h4 class="font-bold text-blue-900 mb-2">📋 Payment Instructions:</h4>
+                    <ol class="text-sm text-blue-800 space-y-1 list-decimal list-inside">
+                        <li>Scan QR code or click your UPI app button above</li>
+                        <li>Complete payment in your UPI app</li>
+                        <li>Note down the UPI transaction reference number</li>
+                        <li>Enter the reference number below</li>
+                        <li>Click "Confirm Payment" to complete registration</li>
+                    </ol>
+                </div>
+
+                <!-- Transaction Reference Input -->
+                <div class="mb-6">
+                    <label class="block text-sm font-bold text-gray-800 mb-2">
+                        UPI Transaction Reference Number *
+                    </label>
+                    <input type="text" id="transactionRef" required
+                        placeholder="e.g., 123456789012"
+                        class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none font-mono">
+                    <p class="text-xs text-gray-600 mt-2">
+                        💡 Find this in your UPI app's transaction history (usually 12 digits)
+                    </p>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex gap-4">
+                    <button onclick="cancelPayment()" 
+                        class="flex-1 px-6 py-3 bg-gray-200 text-gray-800 rounded-lg font-semibold hover:bg-gray-300 transition-colors">
+                        Cancel
+                    </button>
+                    <button onclick="confirmPayment()" 
+                        class="flex-1 px-6 py-3 bg-gradient-to-r from-green-600 to-green-700 text-white rounded-lg font-semibold hover:from-green-700 hover:to-green-800 transition-colors shadow-lg">
+                        ✅ Confirm Payment
+                    </button>
+                </div>
+
+                <!-- Note -->
+                <p class="text-xs text-center text-gray-500 mt-6">
+                    ⚠️ Your registration will be verified within 24 hours after payment confirmation
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/upi-payment-handler.js"></script>
+</body>
+</html>

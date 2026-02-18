@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coupon Validator - WBA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        /* Ensure camera video displays properly */
+        #qr-reader video {
+            width: 100% !important;
+            max-width: 100% !important;
+            height: auto !important;
+            display: block !important;
+            border-radius: 8px;
+        }
+        
+        #qr-reader canvas {
+            display: none !important;
+        }
+        
+        #qr-reader__dashboard {
+            display: none !important;
+        }
+        
+        #qr-reader__scan_region {
+            min-height: 400px !important;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header with WBA Logo -->
+    <header class="bg-gradient-to-r from-purple-900 to-purple-700 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <img src="/wba-logo.png" alt="WBA Logo" class="h-12 w-auto">
+                    <div>
+                        <h1 class="text-2xl font-bold">Webcity Bengali Association</h1>
+                        <p class="text-sm text-purple-200">Coupon Validator & Scanner</p>
+                    </div>
+                </div>
+                <a href="/" class="px-4 py-2 bg-white text-purple-900 rounded-lg font-semibold hover:bg-purple-50">
+                    ← Home
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-6xl mx-auto p-6">
+        <!-- Mode Tabs -->
+        <div class="bg-white rounded-t-xl shadow-lg border-b-2 border-purple-200">
+            <div class="flex overflow-x-auto">
+                <button onclick="setMode('scan')" id="scanTab" class="flex-1 px-6 py-4 font-semibold border-b-4 border-purple-600 text-purple-600">
+                    📷 QR Scanner
+                </button>
+                <button onclick="setMode('manual')" id="manualTab" class="flex-1 px-6 py-4 font-semibold border-b-4 border-transparent text-gray-600 hover:text-purple-600">
+                    ⌨️ Manual Entry
+                </button>
+                <button onclick="setMode('stats')" id="statsTab" class="flex-1 px-6 py-4 font-semibold border-b-4 border-transparent text-gray-600 hover:text-purple-600">
+                    📊 Statistics
+                </button>
+            </div>
+        </div>
+
+        <!-- Content Area -->
+        <div class="bg-white rounded-b-xl shadow-lg p-6">
+            <!-- QR Scanner Mode -->
+            <div id="scanMode" class="space-y-4">
+                <div class="text-center">
+                    <h2 class="text-2xl font-bold mb-4">Scan QR Code</h2>
+                    
+                    <!-- Camera Controls -->
+                    <div class="mb-4 space-x-4">
+                        <button id="startCamera" onclick="startScanner()" class="px-6 py-3 bg-green-500 text-white rounded-lg font-semibold hover:bg-green-600">
+                            ▶️ Start Camera
+                        </button>
+                        <button id="stopCamera" onclick="stopScanner()" class="hidden px-6 py-3 bg-red-500 text-white rounded-lg font-semibold hover:bg-red-600">
+                            ⏹️ Stop Camera
+                        </button>
+                    </div>
+
+                    <!-- Camera Status -->
+                    <div id="cameraStatus" class="mb-4 text-sm text-gray-600"></div>
+
+                    <!-- QR Scanner Area -->
+                    <div id="qr-reader" class="hidden mx-auto max-w-2xl border-4 border-purple-400 rounded-lg overflow-hidden bg-black" style="min-height: 400px;"></div>
+                    
+                    <!-- Instructions -->
+                    <div id="scanInstructions" class="mt-6 p-6 bg-purple-50 rounded-lg">
+                        <h3 class="font-bold text-lg mb-2">📱 How to Scan:</h3>
+                        <ol class="text-left space-y-2 max-w-md mx-auto">
+                            <li>1. Click "Start Camera" button above</li>
+                            <li>2. Allow camera access when prompted</li>
+                            <li>3. Point camera at QR code</li>
+                            <li>4. Hold steady until it scans</li>
+                            <li>5. Validation happens automatically</li>
+                        </ol>
+                        <div class="mt-4 p-3 bg-blue-50 border-l-4 border-blue-400 text-sm text-left">
+                            <p class="font-semibold text-blue-800">💡 Troubleshooting:</p>
+                            <ul class="mt-2 space-y-1 text-blue-700">
+                                <li>• Make sure you're using Chrome, Firefox, or Safari</li>
+                                <li>• Camera may require HTTPS in some browsers</li>
+                                <li>• Check browser settings if camera is blocked</li>
+                                <li>• Try the "Manual Entry" tab if camera doesn't work</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Manual Entry Mode -->
+            <div id="manualMode" class="hidden">
+                <h2 class="text-2xl font-bold mb-4">Manual Coupon Entry</h2>
+                <form onsubmit="validateManual(event)" class="max-w-md mx-auto space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Coupon Code</label>
+                        <input 
+                            type="text" 
+                            id="manualCode"
+                            placeholder="Enter coupon code"
+                            class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none text-lg"
+                            required
+                        >
+                    </div>
+                    <button type="submit" class="w-full px-6 py-3 bg-purple-600 text-white rounded-lg font-semibold hover:bg-purple-700">
+                        Validate Coupon
+                    </button>
+                </form>
+            </div>
+
+            <!-- Statistics Mode -->
+            <div id="statsMode" class="hidden">
+                <h2 class="text-2xl font-bold mb-4">Validation Statistics</h2>
+                <div id="statsContent" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-gradient-to-br from-blue-50 to-blue-100 p-6 rounded-lg">
+                        <div class="text-3xl mb-2">🎫</div>
+                        <div class="text-2xl font-bold text-blue-600" id="totalCoupons">0</div>
+                        <div class="text-sm text-gray-600">Total Coupons</div>
+                    </div>
+                    <div class="bg-gradient-to-br from-green-50 to-green-100 p-6 rounded-lg">
+                        <div class="text-3xl mb-2">✅</div>
+                        <div class="text-2xl font-bold text-green-600" id="usedCoupons">0</div>
+                        <div class="text-sm text-gray-600">Validated</div>
+                    </div>
+                    <div class="bg-gradient-to-br from-yellow-50 to-yellow-100 p-6 rounded-lg">
+                        <div class="text-3xl mb-2">⏳</div>
+                        <div class="text-2xl font-bold text-yellow-600" id="unusedCoupons">0</div>
+                        <div class="text-sm text-gray-600">Unused</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Validation Result -->
+            <div id="validationResult" class="hidden mt-6"></div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-12 text-center text-gray-600 pb-6">
+        <div class="flex items-center justify-center gap-2 mb-2">
+            <img src="/wba-logo.png" alt="WBA" class="h-6 w-auto">
+            <span class="font-semibold">Webcity Bengali Association</span>
+        </div>
+        <p class="text-sm">Durga Puja 2026 - Food Coupon System</p>
+    </footer>
+
+    <script>
+        const API_BASE = '';
+        let html5QrCode = null;
+        let isScanning = false;
+
+        function setMode(mode) {
+            // Hide all modes
+            document.getElementById('scanMode').classList.add('hidden');
+            document.getElementById('manualMode').classList.add('hidden');
+            document.getElementById('statsMode').classList.add('hidden');
+            
+            // Reset all tabs
+            document.getElementById('scanTab').className = 'flex-1 px-6 py-4 font-semibold border-b-4 border-transparent text-gray-600 hover:text-purple-600';
+            document.getElementById('manualTab').className = 'flex-1 px-6 py-4 font-semibold border-b-4 border-transparent text-gray-600 hover:text-purple-600';
+            document.getElementById('statsTab').className = 'flex-1 px-6 py-4 font-semibold border-b-4 border-transparent text-gray-600 hover:text-purple-600';
+            
+            // Show selected mode
+            if (mode === 'scan') {
+                document.getElementById('scanMode').classList.remove('hidden');
+                document.getElementById('scanTab').className = 'flex-1 px-6 py-4 font-semibold border-b-4 border-purple-600 text-purple-600';
+            } else if (mode === 'manual') {
+                document.getElementById('manualMode').classList.remove('hidden');
+                document.getElementById('manualTab').className = 'flex-1 px-6 py-4 font-semibold border-b-4 border-purple-600 text-purple-600';
+            } else if (mode === 'stats') {
+                document.getElementById('statsMode').classList.remove('hidden');
+                document.getElementById('statsTab').className = 'flex-1 px-6 py-4 font-semibold border-b-4 border-purple-600 text-purple-600';
+                loadStats();
+            }
+            
+            // Hide validation result when changing modes
+            document.getElementById('validationResult').classList.add('hidden');
+        }
+
+        async function startScanner() {
+            if (isScanning) return;
+
+            const cameraStatus = document.getElementById('cameraStatus');
+            const startBtn = document.getElementById('startCamera');
+            const stopBtn = document.getElementById('stopCamera');
+            const reader = document.getElementById('qr-reader');
+            const instructions = document.getElementById('scanInstructions');
+
+            try {
+                cameraStatus.textContent = '📷 Initializing camera...';
+                cameraStatus.className = 'mb-4 text-sm text-blue-600 font-semibold';
+
+                // Check if getUserMedia is supported
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error('Camera API not supported in this browser. Please use Chrome, Firefox, or Safari.');
+                }
+
+                // Request camera permission explicitly first
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ 
+                        video: { facingMode: "environment" } 
+                    });
+                    // Stop the stream immediately - we just needed permission
+                    stream.getTracks().forEach(track => track.stop());
+                } catch (permErr) {
+                    if (permErr.name === 'NotAllowedError' || permErr.name === 'PermissionDeniedError') {
+                        throw new Error('Camera permission denied. Please allow camera access in your browser settings.');
+                    } else if (permErr.name === 'NotFoundError') {
+                        throw new Error('No camera found on this device.');
+                    } else if (permErr.name === 'NotReadableError') {
+                        throw new Error('Camera is being used by another application.');
+                    }
+                    throw permErr;
+                }
+
+                // Initialize Html5Qrcode
+                html5QrCode = new Html5Qrcode("qr-reader");
+                
+                // Start scanning
+                await html5QrCode.start(
+                    { facingMode: "environment" },
+                    { 
+                        fps: 10, 
+                        qrbox: { width: 300, height: 300 },
+                        aspectRatio: 1.777778,  // 16:9
+                        disableFlip: false,
+                        videoConstraints: {
+                            width: { ideal: 1280 },
+                            height: { ideal: 720 }
+                        }
+                    },
+                    (decodedText) => {
+                        console.log('✅ QR Code scanned:', decodedText);
+                        validateCoupon(decodedText);
+                        stopScanner();
+                    },
+                    (errorMessage) => {
+                        // Scanning errors are normal, ignore
+                    }
+                );
+
+                isScanning = true;
+                startBtn.classList.add('hidden');
+                stopBtn.classList.remove('hidden');
+                reader.classList.remove('hidden');
+                instructions.classList.add('hidden');
+                cameraStatus.textContent = '✅ Camera active - Point at QR code';
+                cameraStatus.className = 'mb-4 text-sm text-green-600 font-semibold';
+
+            } catch (err) {
+                console.error('Camera error:', err);
+                
+                let errorMsg = err.message || 'Camera access failed';
+                cameraStatus.innerHTML = `
+                    <div class="bg-red-50 border-l-4 border-red-500 p-4 mb-4">
+                        <p class="font-bold text-red-700">❌ Camera Error</p>
+                        <p class="text-red-600 text-sm mt-1">${errorMsg}</p>
+                        ${errorMsg.includes('permission') ? `
+                            <p class="text-red-500 text-xs mt-2">
+                                💡 <strong>How to fix:</strong><br>
+                                • Click the camera icon in your browser's address bar<br>
+                                • Select "Allow" for camera access<br>
+                                • Refresh the page and try again
+                            </p>
+                        ` : ''}
+                    </div>
+                `;
+                cameraStatus.className = 'mb-4 text-sm';
+                
+                // Reset buttons
+                startBtn.classList.remove('hidden');
+                stopBtn.classList.add('hidden');
+                reader.classList.add('hidden');
+                instructions.classList.remove('hidden');
+            }
+        }
+
+        async function stopScanner() {
+            if (!isScanning || !html5QrCode) return;
+
+            try {
+                await html5QrCode.stop();
+                html5QrCode.clear();
+                html5QrCode = null;
+                
+                isScanning = false;
+                document.getElementById('startCamera').classList.remove('hidden');
+                document.getElementById('stopCamera').classList.add('hidden');
+                document.getElementById('qr-reader').classList.add('hidden');
+                document.getElementById('scanInstructions').classList.remove('hidden');
+                document.getElementById('cameraStatus').textContent = '';
+            } catch (err) {
+                console.error('Stop error:', err);
+            }
+        }
+
+        async function validateManual(event) {
+            event.preventDefault();
+            const code = document.getElementById('manualCode').value.trim();
+            if (code) {
+                await validateCoupon(code);
+            }
+        }
+
+        async function validateCoupon(code) {
+            const resultDiv = document.getElementById('validationResult');
+            resultDiv.innerHTML = '<div class="text-center py-4"><div class="animate-spin text-4xl">⏳</div><p class="mt-2">Validating...</p></div>';
+            resultDiv.classList.remove('hidden');
+
+            try {
+                const response = await fetch(`${API_BASE}/api/coupons/validate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code })
+                });
+
+                const data = await response.json();
+
+                if (data.success && data.coupon) {
+                    const c = data.coupon;
+                    resultDiv.innerHTML = `
+                        <div class="bg-green-50 border-2 border-green-500 rounded-lg p-6">
+                            <div class="text-center mb-4">
+                                <div class="text-6xl mb-2">✅</div>
+                                <h3 class="text-2xl font-bold text-green-800">Valid Coupon</h3>
+                            </div>
+                            <div class="bg-white rounded-lg p-4 space-y-2">
+                                <div class="flex justify-between border-b pb-2">
+                                    <span class="font-semibold">Code:</span>
+                                    <span class="font-mono">${c.coupon_code}</span>
+                                </div>
+                                <div class="flex justify-between border-b pb-2">
+                                    <span class="font-semibold">Member:</span>
+                                    <span>${c.subscriber_name}</span>
+                                </div>
+                                <div class="flex justify-between border-b pb-2">
+                                    <span class="font-semibold">Flat:</span>
+                                    <span>${c.flat_number}</span>
+                                </div>
+                                <div class="flex justify-between border-b pb-2">
+                                    <span class="font-semibold">Age:</span>
+                                    <span>${c.age_category}</span>
+                                </div>
+                                <div class="flex justify-between border-b pb-2">
+                                    <span class="font-semibold">Type:</span>
+                                    <span>${c.guest_type}</span>
+                                </div>
+                                <div class="flex justify-between border-b pb-2">
+                                    <span class="font-semibold">Food:</span>
+                                    <span class="px-3 py-1 rounded-full text-sm ${c.food_preference === 'Veg' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">${c.food_preference}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="font-semibold">Status:</span>
+                                    <span class="${c.is_used ? 'text-red-600' : 'text-green-600'} font-bold">
+                                        ${c.is_used ? 'Already Used ❌' : 'Ready to Use ✅'}
+                                    </span>
+                                </div>
+                            </div>
+                            ${!c.is_used ? `
+                                <button onclick="redeemCoupon('${c.coupon_code}')" class="mt-4 w-full px-6 py-3 bg-green-600 text-white rounded-lg font-bold hover:bg-green-700">
+                                    Mark as Used
+                                </button>
+                            ` : `
+                                <div class="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                                    <p class="text-sm text-yellow-800">⚠️ This coupon has already been redeemed</p>
+                                </div>
+                            `}
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="bg-red-50 border-2 border-red-500 rounded-lg p-6 text-center">
+                            <div class="text-6xl mb-2">❌</div>
+                            <h3 class="text-2xl font-bold text-red-800 mb-2">Invalid Coupon</h3>
+                            <p class="text-red-600">${data.message || 'Coupon not found'}</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Validation error:', error);
+                resultDiv.innerHTML = `
+                    <div class="bg-red-50 border-2 border-red-500 rounded-lg p-6 text-center">
+                        <div class="text-6xl mb-2">⚠️</div>
+                        <h3 class="text-2xl font-bold text-red-800 mb-2">Error</h3>
+                        <p class="text-red-600">Unable to validate. Please try again.</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function redeemCoupon(code) {
+            if (!confirm('Mark this coupon as used?')) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/api/coupons/redeem`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    alert('✅ Coupon marked as used!');
+                    await validateCoupon(code); // Refresh display
+                } else {
+                    alert('❌ ' + (data.message || 'Failed to redeem'));
+                }
+            } catch (error) {
+                console.error('Redeem error:', error);
+                alert('⚠️ Error redeeming coupon');
+            }
+        }
+
+        async function loadStats() {
+            try {
+                const response = await fetch(`${API_BASE}/api/stats`);
+                const data = await response.json();
+                
+                if (data.success && data.stats) {
+                    const s = data.stats;
+                    document.getElementById('totalCoupons').textContent = s.total_coupons || 0;
+                    document.getElementById('usedCoupons').textContent = s.coupons_used || 0;
+                    document.getElementById('unusedCoupons').textContent = (s.total_coupons - s.coupons_used) || 0;
+                }
+            } catch (error) {
+                console.error('Stats error:', error);
+            }
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (isScanning) {
+                stopScanner();
+            }
+        });
+    </script>
+</body>
+</html>

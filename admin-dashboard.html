@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - WBA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/js/session-manager.js"></script>
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-gradient-to-r from-purple-900 to-purple-700 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <img src="/wba-logo.png" alt="WBA" class="h-12 w-auto">
+                    <div>
+                        <h1 class="text-2xl font-bold">Administrator Dashboard</h1>
+                        <p class="text-sm text-purple-200" id="welcomeMsg">Welcome, Admin</p>
+                    </div>
+                </div>
+                <div class="flex gap-4">
+                    <a href="/" class="px-4 py-2 bg-white text-purple-900 rounded-lg font-semibold hover:bg-purple-50">
+                        🏠 Home
+                    </a>
+                    <button onclick="logout()" class="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg font-semibold">
+                        🚪 Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Tabs -->
+    <div class="max-w-7xl mx-auto px-4 pt-6">
+        <div class="bg-white rounded-t-xl shadow-lg">
+            <div class="flex overflow-x-auto border-b-2 border-gray-200">
+                <button onclick="showTab('subscriptions')" id="tabSubscriptions" class="flex-1 px-6 py-4 font-semibold border-b-4 border-purple-600 text-purple-600">
+                    📋 Subscriptions
+                </button>
+                <button onclick="showTab('coupons')" id="tabCoupons" class="flex-1 px-6 py-4 font-semibold border-b-4 border-transparent text-gray-600 hover:text-purple-600">
+                    🎫 Coupons
+                </button>
+                <button onclick="showTab('finance')" id="tabFinance" class="flex-1 px-6 py-4 font-semibold border-b-4 border-transparent text-gray-600 hover:text-purple-600">
+                    💰 Finance
+                </button>
+                <button onclick="showTab('users')" id="tabUsers" class="flex-1 px-6 py-4 font-semibold border-b-4 border-transparent text-gray-600 hover:text-purple-600">
+                    👥 Users
+                </button>
+                <button onclick="showTab('wbaMembers')" id="tabWbaMembers" class="flex-1 px-6 py-4 font-semibold border-b-4 border-transparent text-gray-600 hover:text-purple-600">
+                    🏅 WBA Members
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Content Area -->
+    <div class="max-w-7xl mx-auto px-4 pb-6">
+        <div class="bg-white rounded-b-xl shadow-lg p-6">
+            
+            <!-- SUBSCRIPTIONS TAB -->
+            <div id="subscriptionsTab" class="tabContent">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-bold mb-4">Subscription Management</h2>
+                    
+                    <!-- Search and Filter -->
+                    <div class="flex gap-4 mb-4">
+                        <input type="text" id="subSearch" placeholder="Search by name or flat number..." 
+                            class="flex-1 px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none"
+                            onkeyup="searchSubscriptions()">
+                        <button onclick="loadSubscriptions()" class="px-6 py-2 bg-purple-600 text-white rounded-lg font-semibold hover:bg-purple-700">
+                            🔄 Refresh
+                        </button>
+                    </div>
+
+                    <!-- Stats Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                        <div class="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                            <p class="text-sm text-gray-600">Total Subscriptions</p>
+                            <p class="text-2xl font-bold text-blue-600" id="totalSubs">0</p>
+                        </div>
+                        <div class="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
+                            <p class="text-sm text-gray-600">Total Members</p>
+                            <p class="text-2xl font-bold text-green-600" id="totalMembers">0</p>
+                        </div>
+                        <div class="bg-yellow-50 p-4 rounded-lg border-l-4 border-yellow-500">
+                            <p class="text-sm text-gray-600">WBA Members</p>
+                            <p class="text-2xl font-bold text-yellow-600" id="wbaMembers">0</p>
+                        </div>
+                        <div class="bg-purple-50 p-4 rounded-lg border-l-4 border-purple-500">
+                            <p class="text-sm text-gray-600">Total Revenue</p>
+                            <p class="text-2xl font-bold text-purple-600" id="totalRevenue">₹0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Subscriptions Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse">
+                        <thead>
+                            <tr class="bg-gray-100">
+                                <th class="px-4 py-3 text-left font-semibold">ID</th>
+                                <th class="px-4 py-3 text-left font-semibold">Name</th>
+                                <th class="px-4 py-3 text-left font-semibold">Flat</th>
+                                <th class="px-4 py-3 text-left font-semibold">Mobile</th>
+                                <th class="px-4 py-3 text-left font-semibold">Members</th>
+                                <th class="px-4 py-3 text-left font-semibold">WBA</th>
+                                <th class="px-4 py-3 text-left font-semibold">Amount</th>
+                                <th class="px-4 py-3 text-left font-semibold">Date</th>
+                                <th class="px-4 py-3 text-left font-semibold">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="subscriptionsTableBody">
+                            <tr><td colspan="9" class="text-center py-8 text-gray-500">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- COUPONS TAB -->
+            <div id="couponsTab" class="tabContent hidden">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-bold mb-4">Coupon Management</h2>
+                    
+                    <!-- Search and Filter -->
+                    <div class="flex gap-4 mb-4">
+                        <input type="text" id="couponSearch" placeholder="Search by code, name, or flat..." 
+                            class="flex-1 px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none"
+                            onkeyup="searchCoupons()">
+                        <select id="statusFilter" onchange="filterCoupons()" 
+                            class="px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none">
+                            <option value="">All Status</option>
+                            <option value="active">Active</option>
+                            <option value="redeemed">Redeemed</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                        <button onclick="loadCoupons()" class="px-6 py-2 bg-purple-600 text-white rounded-lg font-semibold hover:bg-purple-700">
+                            🔄 Refresh
+                        </button>
+                    </div>
+
+                    <!-- Stats Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                        <div class="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                            <p class="text-sm text-gray-600">Total Coupons</p>
+                            <p class="text-2xl font-bold text-blue-600" id="totalCoupons">0</p>
+                        </div>
+                        <div class="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
+                            <p class="text-sm text-gray-600">Active</p>
+                            <p class="text-2xl font-bold text-green-600" id="activeCoupons">0</p>
+                        </div>
+                        <div class="bg-red-50 p-4 rounded-lg border-l-4 border-red-500">
+                            <p class="text-sm text-gray-600">Redeemed</p>
+                            <p class="text-2xl font-bold text-red-600" id="redeemedCoupons">0</p>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-lg border-l-4 border-gray-500">
+                            <p class="text-sm text-gray-600">Cancelled</p>
+                            <p class="text-2xl font-bold text-gray-600" id="cancelledCoupons">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Coupons Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse">
+                        <thead>
+                            <tr class="bg-gray-100">
+                                <th class="px-4 py-3 text-left font-semibold">Code</th>
+                                <th class="px-4 py-3 text-left font-semibold">Subscriber</th>
+                                <th class="px-4 py-3 text-left font-semibold">Flat</th>
+                                <th class="px-4 py-3 text-left font-semibold">Age</th>
+                                <th class="px-4 py-3 text-left font-semibold">Type</th>
+                                <th class="px-4 py-3 text-left font-semibold">Status</th>
+                                <th class="px-4 py-3 text-left font-semibold">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="couponsTableBody">
+                            <tr><td colspan="7" class="text-center py-8 text-gray-500">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- FINANCE TAB -->
+            <div id="financeTab" class="tabContent hidden">
+                <h2 class="text-2xl font-bold mb-6">Financial Management</h2>
+                
+                <!-- Summary Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-green-50 p-6 rounded-xl border-l-4 border-green-500">
+                        <p class="text-sm text-gray-600">Total Credits (Income)</p>
+                        <p class="text-3xl font-bold text-green-600" id="finTotalCredits">₹0</p>
+                        <p class="text-xs text-gray-500 mt-1" id="finApprovedCredits">Approved: ₹0</p>
+                    </div>
+                    <div class="bg-red-50 p-6 rounded-xl border-l-4 border-red-500">
+                        <p class="text-sm text-gray-600">Total Debits (Expenses)</p>
+                        <p class="text-3xl font-bold text-red-600" id="finTotalDebits">₹0</p>
+                        <p class="text-xs text-gray-500 mt-1" id="finApprovedDebits">Approved: ₹0</p>
+                    </div>
+                    <div class="bg-blue-50 p-6 rounded-xl border-l-4 border-blue-500">
+                        <p class="text-sm text-gray-600">Current Balance</p>
+                        <p class="text-3xl font-bold text-blue-600" id="finBalance">₹0</p>
+                    </div>
+                    <div class="bg-yellow-50 p-6 rounded-xl border-l-4 border-yellow-500">
+                        <p class="text-sm text-gray-600">Pending Approvals</p>
+                        <p class="text-3xl font-bold text-yellow-600" id="finPending">0</p>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+                    <button onclick="showFinanceSection('pending')" class="bg-yellow-500 hover:bg-yellow-600 text-white p-4 rounded-lg font-semibold text-sm">
+                        ⚠️ Pending Approvals
+                    </button>
+                    <button onclick="showFinanceSection('addCredit')" class="bg-green-500 hover:bg-green-600 text-white p-4 rounded-lg font-semibold text-sm">
+                        ➕ Add Credit
+                    </button>
+                    <button onclick="showFinanceSection('addDebit')" class="bg-red-500 hover:bg-red-600 text-white p-4 rounded-lg font-semibold text-sm">
+                        ➖ Add Debit
+                    </button>
+                    <button onclick="showFinanceSection('report')" class="bg-blue-500 hover:bg-blue-600 text-white p-4 rounded-lg font-semibold text-sm">
+                        📄 Finance Report
+                    </button>
+                    <button onclick="showFinanceSection('sponsors')" class="bg-purple-500 hover:bg-purple-600 text-white p-4 rounded-lg font-semibold text-sm">
+                        🏢 Sponsors
+                    </button>
+                </div>
+
+                <!-- Finance Content Area -->
+                <div id="financeContentArea" class="bg-gray-50 rounded-lg p-6">
+                    <div id="financeContent">Select an option above</div>
+                </div>
+            </div>
+
+            <!-- USERS TAB -->
+            <div id="usersTab" class="tabContent hidden">
+                <div class="mb-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-2xl font-bold">User Management</h2>
+                        <button onclick="showAddUserModal()" class="px-6 py-2 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700">
+                            ➕ Add New User
+                        </button>
+                    </div>
+
+                    <!-- Users Table -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full border-collapse bg-white rounded-lg overflow-hidden">
+                            <thead>
+                                <tr class="bg-gray-100">
+                                    <th class="px-6 py-3 text-left font-semibold">ID</th>
+                                    <th class="px-6 py-3 text-left font-semibold">Username</th>
+                                    <th class="px-6 py-3 text-left font-semibold">Role</th>
+                                    <th class="px-6 py-3 text-left font-semibold">Created</th>
+                                    <th class="px-6 py-3 text-left font-semibold">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody">
+                                <tr><td colspan="5" class="text-center py-8 text-gray-500">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- WBA MEMBERS TAB -->
+            <div id="wbaMembersTab" class="tabContent hidden">
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-5">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-500 font-semibold uppercase">WBA Members</p>
+                                <p class="text-3xl font-bold text-yellow-700" id="wbaTotalMembers">0</p>
+                            </div>
+                            <div class="text-4xl">🏅</div>
+                        </div>
+                    </div>
+                    <div class="bg-green-50 border border-green-200 rounded-xl p-5">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-500 font-semibold uppercase">Total Family Count</p>
+                                <p class="text-3xl font-bold text-green-700" id="wbaTotalFamily">0</p>
+                            </div>
+                            <div class="text-4xl">👨‍👩‍👧‍👦</div>
+                        </div>
+                    </div>
+                    <div class="bg-purple-50 border border-purple-200 rounded-xl p-5">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-500 font-semibold uppercase">Total Revenue</p>
+                                <p class="text-3xl font-bold text-purple-700" id="wbaTotalRevenue">₹0</p>
+                            </div>
+                            <div class="text-4xl">💰</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Search -->
+                <div class="flex gap-4 mb-4">
+                    <input type="text" id="wbaSearch" placeholder="Search by name, flat or mobile..."
+                        oninput="filterWBAMembers()"
+                        class="flex-1 px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-yellow-500 focus:outline-none">
+                    <button onclick="exportWBAMembers()"
+                        class="px-5 py-2 bg-yellow-500 hover:bg-yellow-600 text-white rounded-lg font-semibold">
+                        ⬇️ Export CSV
+                    </button>
+                </div>
+
+                <!-- Members Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full border-collapse bg-white rounded-lg overflow-hidden shadow">
+                        <thead>
+                            <tr class="bg-yellow-50">
+                                <th class="px-4 py-3 text-left font-semibold text-sm">#</th>
+                                <th class="px-4 py-3 text-left font-semibold text-sm">Name</th>
+                                <th class="px-4 py-3 text-left font-semibold text-sm">Flat</th>
+                                <th class="px-4 py-3 text-left font-semibold text-sm">Mobile</th>
+                                <th class="px-4 py-3 text-left font-semibold text-sm">WhatsApp</th>
+                                <th class="px-4 py-3 text-center font-semibold text-sm">0–5 yrs</th>
+                                <th class="px-4 py-3 text-center font-semibold text-sm">6–9 yrs</th>
+                                <th class="px-4 py-3 text-center font-semibold text-sm">10+ yrs</th>
+                                <th class="px-4 py-3 text-center font-semibold text-sm">Family</th>
+                                <th class="px-4 py-3 text-right font-semibold text-sm">Amount</th>
+                                <th class="px-4 py-3 text-left font-semibold text-sm">Joined</th>
+                            </tr>
+                        </thead>
+                        <tbody id="wbaMembersTableBody">
+                            <tr><td colspan="11" class="text-center py-8 text-gray-500">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reissue Coupon Result Modal -->
+    <div id="reissueModal" class="hidden fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4">
+            <div class="text-center mb-6">
+                <div class="text-5xl mb-3">🎫</div>
+                <h3 class="text-2xl font-bold text-green-700">Coupon Reissued!</h3>
+                <p class="text-gray-500 text-sm mt-1">Old code cancelled — new code is active</p>
+            </div>
+
+            <!-- New code display -->
+            <div class="bg-gray-50 border-2 border-dashed border-purple-400 rounded-xl p-5 text-center mb-5">
+                <p class="text-xs text-gray-500 font-semibold uppercase mb-2">New Coupon Code</p>
+                <p id="reissueNewCode" class="text-2xl font-bold font-mono tracking-widest text-purple-800 select-all">—</p>
+            </div>
+
+            <!-- Subscriber info -->
+            <div class="bg-blue-50 rounded-xl p-4 mb-5 space-y-1 text-sm">
+                <div class="flex justify-between">
+                    <span class="text-gray-500 font-semibold">Subscriber</span>
+                    <span id="reissueSubscriber" class="font-semibold text-right">—</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500 font-semibold">Mobile</span>
+                    <span id="reissueMobile" class="font-mono">—</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500 font-semibold">Details</span>
+                    <span id="reissueDetails" class="capitalize text-right">—</span>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="grid grid-cols-2 gap-3 mb-3">
+                <button id="copyReissueBtn" onclick="copyReissueCode()"
+                    class="py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold">
+                    📋 Copy Code
+                </button>
+                <button onclick="whatsappReissueCode()"
+                    class="py-3 bg-green-500 hover:bg-green-600 text-white rounded-xl font-semibold">
+                    💬 WhatsApp
+                </button>
+            </div>
+            <button onclick="closeReissueModal()"
+                class="w-full py-3 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-xl font-semibold">
+                Close
+            </button>
+        </div>
+    </div>
+
+    <!-- Add User Modal -->
+    <div id="addUserModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-8 max-w-md w-full mx-4">
+            <h3 class="text-2xl font-bold mb-6">➕ Add New User</h3>
+            <form onsubmit="addUser(event)">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Full Name *</label>
+                        <input type="text" id="newFullName" required placeholder="e.g. Rahul Sharma"
+                            class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Username *</label>
+                        <input type="text" id="newUsername" required placeholder="e.g. rahul123"
+                            class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Password * (min 6 chars)</label>
+                        <input type="password" id="newPassword" required minlength="6"
+                            class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Role *</label>
+                        <select id="newRole" required
+                            class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none">
+                            <option value="executive">Executive (read-only)</option>
+                            <option value="admin">Admin (full access)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Email (optional)</label>
+                        <input type="email" id="newEmail" placeholder="email@example.com"
+                            class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Mobile (optional)</label>
+                        <input type="text" id="newMobile" placeholder="9876543210"
+                            class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none">
+                    </div>
+                </div>
+                <div id="addUserError" class="hidden mt-3 p-3 bg-red-50 text-red-700 rounded-lg text-sm"></div>
+                <div class="flex gap-4 mt-6">
+                    <button type="submit" class="flex-1 px-6 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700">
+                        ✅ Create User
+                    </button>
+                    <button type="button" onclick="closeAddUserModal()" class="flex-1 px-6 py-3 bg-gray-300 text-gray-700 rounded-lg font-semibold hover:bg-gray-400">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '';
+        let token = localStorage.getItem('wba_token');
+        let user = JSON.parse(localStorage.getItem('wba_user') || '{}');
+        let allSubscriptions = [];
+        let allCoupons = [];
+
+        // Debug token
+        console.log('Token from localStorage:', token ? 'Present (' + token.length + ' chars)' : 'MISSING');
+        console.log('User from localStorage:', user);
+
+        // Check authentication
+        if (!token || user.role !== 'admin') {
+            console.error('Auth failed:', { tokenPresent: !!token, userRole: user.role });
+            window.location.href = '/admin-login.html';
+        }
+
+        document.getElementById('welcomeMsg').textContent = `Welcome, ${user.username}!`;
+
+        // Tab Management
+        function showTab(tab) {
+            // Hide all tabs
+            document.querySelectorAll('.tabContent').forEach(t => t.classList.add('hidden'));
+            document.querySelectorAll('[id^="tab"]').forEach(t => {
+                t.classList.remove('border-purple-600', 'text-purple-600');
+                t.classList.add('border-transparent', 'text-gray-600');
+            });
+
+            // Show selected tab
+            document.getElementById(`${tab}Tab`).classList.remove('hidden');
+            document.getElementById(`tab${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.remove('border-transparent', 'text-gray-600');
+            document.getElementById(`tab${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.add('border-purple-600', 'text-purple-600');
+
+            // Load data for the tab
+            if (tab === 'subscriptions') loadSubscriptions();
+            else if (tab === 'coupons') loadCoupons();
+            else if (tab === 'finance') loadFinance();
+            else if (tab === 'users') loadUsers();
+            else if (tab === 'wbaMembers') loadWBAMembers();
+        }
+
+        // SUBSCRIPTIONS
+        async function loadSubscriptions() {
+            try {
+                const response = await fetch(`${API_BASE}/api/subscriptions`);
+                if (!response.ok) throw new Error('Failed to load subscriptions');
+                
+                const data = await response.json();
+                const subs = Array.isArray(data) ? data : (data.subscriptions || data.data || []);
+                
+                allSubscriptions = subs;
+                
+                if (!Array.isArray(subs)) {
+                    console.error('Invalid subscriptions data:', data);
+                    document.getElementById('subscriptionsTableBody').innerHTML = '<tr><td colspan="9" class="text-center py-8 text-red-500">Error: Invalid data format</td></tr>';
+                    return;
+                }
+                
+                // Update stats
+                document.getElementById('totalSubs').textContent = subs.length;
+                document.getElementById('totalMembers').textContent = subs.reduce((sum, s) => sum + ((s.members0_5 || 0) + (s.members6_9 || 0) + (s.members10_plus || 0)), 0);
+                document.getElementById('wbaMembers').textContent = subs.filter(s => s.wba_member || s.is_wba_member).length;
+                document.getElementById('totalRevenue').textContent = '₹' + subs.reduce((sum, s) => sum + (s.total_amount || s.subscription_amount || 0), 0).toLocaleString();
+                
+                displaySubscriptions(subs);
+            } catch (error) {
+                console.error('Error loading subscriptions:', error);
+                document.getElementById('subscriptionsTableBody').innerHTML = `<tr><td colspan="9" class="text-center py-8 text-red-500">Error: ${error.message}</td></tr>`;
+            }
+        }
+
+        function displaySubscriptions(subs) {
+            const tbody = document.getElementById('subscriptionsTableBody');
+            if (!subs || subs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" class="text-center py-8 text-gray-500">No subscriptions found</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = subs.map(s => `
+                <tr class="border-b hover:bg-gray-50">
+                    <td class="px-4 py-3">${s.id || '-'}</td>
+                    <td class="px-4 py-3 font-semibold">${s.name || '-'}</td>
+                    <td class="px-4 py-3">${s.flat_number || '-'}</td>
+                    <td class="px-4 py-3">${s.mobile || '-'}</td>
+                    <td class="px-4 py-3">${(s.members0_5 || 0) + (s.members6_9 || 0) + (s.members10_plus || 0)}</td>
+                    <td class="px-4 py-3">${(s.wba_member || s.is_wba_member) ? '<span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-semibold">Yes</span>' : '<span class="bg-gray-100 text-gray-800 px-2 py-1 rounded text-xs">No</span>'}</td>
+                    <td class="px-4 py-3 font-semibold">₹${(s.total_amount || s.subscription_amount || 0).toLocaleString()}</td>
+                    <td class="px-4 py-3 text-sm">${s.created_at ? new Date(s.created_at).toLocaleDateString() : '-'}</td>
+                    <td class="px-4 py-3">
+                        <button onclick="viewSubscriptionCoupons(${s.id})" class="text-purple-600 hover:text-purple-800 font-semibold text-sm">
+                            View Coupons
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function searchSubscriptions() {
+            const search = document.getElementById('subSearch').value.toLowerCase();
+            const filtered = allSubscriptions.filter(s => 
+                s.name.toLowerCase().includes(search) || 
+                s.flat_number.toLowerCase().includes(search)
+            );
+            displaySubscriptions(filtered);
+        }
+
+        function viewSubscriptionCoupons(subId) {
+            showTab('coupons');
+            setTimeout(() => {
+                const sub = allSubscriptions.find(s => s.id === subId);
+                if (sub) {
+                    document.getElementById('couponSearch').value = sub.flat_number;
+                    searchCoupons();
+                }
+            }, 500);
+        }
+
+        // COUPONS
+        async function loadCoupons() {
+            try {
+                const response = await fetch(`${API_BASE}/api/coupons`);
+                if (!response.ok) throw new Error('Failed to load coupons');
+                
+                const data = await response.json();
+                const coupons = Array.isArray(data) ? data : (data.coupons || data.data || []);
+                
+                allCoupons = coupons;
+                
+                if (!Array.isArray(coupons)) {
+                    console.error('Invalid coupons data:', data);
+                    document.getElementById('couponsTableBody').innerHTML = `<tr><td colspan="7" class="text-center py-8 text-red-500">Error: Invalid data format</td></tr>`;
+                    return;
+                }
+                
+                // Update stats (handle both is_used and status fields)
+                document.getElementById('totalCoupons').textContent = coupons.length;
+                document.getElementById('activeCoupons').textContent = coupons.filter(c => !c.is_used && c.status !== 'redeemed').length;
+                document.getElementById('redeemedCoupons').textContent = coupons.filter(c => c.is_used || c.status === 'redeemed').length;
+                document.getElementById('cancelledCoupons').textContent = coupons.filter(c => c.status === 'cancelled').length;
+                
+                displayCoupons(coupons);
+            } catch (error) {
+                console.error('Error loading coupons:', error);
+                document.getElementById('couponsTableBody').innerHTML = `
+                    <tr><td colspan="7" class="text-center py-8 text-red-500">
+                        Error loading coupons: ${error.message}
+                    </td></tr>`;
+            }
+        }
+
+        function displayCoupons(coupons) {
+            const tbody = document.getElementById('couponsTableBody');
+            if (coupons.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-gray-500">No coupons found</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = coupons.map(c => {
+                const statusColors = {
+                    'active': 'bg-green-100 text-green-800',
+                    'redeemed': 'bg-red-100 text-red-800',
+                    'cancelled': 'bg-gray-100 text-gray-800'
+                };
+                
+                return `
+                <tr class="border-b hover:bg-gray-50">
+                    <td class="px-4 py-3 font-mono text-sm">${c.coupon_code}</td>
+                    <td class="px-4 py-3">${c.subscriber_name}</td>
+                    <td class="px-4 py-3">${c.flat_number}</td>
+                    <td class="px-4 py-3">${c.age_category}</td>
+                    <td class="px-4 py-3">${c.coupon_type === 'wba_member' ? '<span class="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded">WBA</span>' : '<span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">Regular</span>'}</td>
+                    <td class="px-4 py-3">
+                        <span class="px-2 py-1 rounded text-xs font-semibold ${statusColors[c.status]}">${c.status.toUpperCase()}</span>
+                    </td>
+                    <td class="px-4 py-3">
+                        ${c.status === 'active' ? `
+                            <button onclick="reissueCoupon(${c.id})" class="text-blue-600 hover:text-blue-800 font-semibold text-sm mr-2">
+                                🔄 Reissue
+                            </button>
+                            <button onclick="cancelCoupon(${c.id})" class="text-red-600 hover:text-red-800 font-semibold text-sm">
+                                ❌ Cancel
+                            </button>
+                        ` : c.status === 'redeemed' ? `
+                            <span class="text-sm text-gray-500">Redeemed ${c.redeemed_at ? new Date(c.redeemed_at).toLocaleDateString() : ''}</span>
+                        ` : `
+                            <span class="text-sm text-gray-500">Cancelled</span>
+                        `}
+                    </td>
+                </tr>
+            `}).join('');
+        }
+
+        function searchCoupons() {
+            const search = document.getElementById('couponSearch').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+            
+            let filtered = allCoupons.filter(c => 
+                c.coupon_code.toLowerCase().includes(search) || 
+                c.subscriber_name.toLowerCase().includes(search) ||
+                c.flat_number.toLowerCase().includes(search)
+            );
+            
+            if (statusFilter) {
+                filtered = filtered.filter(c => c.status === statusFilter);
+            }
+            
+            displayCoupons(filtered);
+        }
+
+        function filterCoupons() {
+            searchCoupons();
+        }
+
+        async function reissueCoupon(couponId) {
+            if (!confirm('Reissue this coupon? The old code will be cancelled and a new code generated.')) return;
+            try {
+                const response = await fetch(`${API_BASE}/api/coupons/${couponId}/reissue`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }
+                });
+                const result = await response.json();
+                if (result.success) {
+                    showReissueModal(result);
+                    loadCoupons();
+                } else {
+                    alert('❌ Failed to reissue coupon: ' + result.message);
+                }
+            } catch (error) {
+                alert('❌ Error: ' + error.message);
+            }
+        }
+
+        function showReissueModal(result) {
+            const d = result.details || {};
+            const s = result.subscriber || {};
+            document.getElementById('reissueNewCode').textContent  = result.newCode;
+            document.getElementById('reissueSubscriber').textContent = `${s.name || ''} — Flat ${s.flat_number || ''}`;
+            document.getElementById('reissueMobile').textContent    = s.mobile || '';
+            document.getElementById('reissueDetails').textContent   =
+                `${d.age_category || ''} · ${d.coupon_type === 'wba_member' ? 'WBA Member' : 'Regular'} · ${d.food_preference || ''} · ${d.guest_type || ''}`;
+            document.getElementById('reissueModal').classList.remove('hidden');
+        }
+
+        function closeReissueModal() {
+            document.getElementById('reissueModal').classList.add('hidden');
+        }
+
+        function copyReissueCode() {
+            const code = document.getElementById('reissueNewCode').textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                const btn = document.getElementById('copyReissueBtn');
+                btn.textContent = '✅ Copied!';
+                btn.className = btn.className.replace('bg-blue-600 hover:bg-blue-700', 'bg-green-600');
+                setTimeout(() => {
+                    btn.textContent = '📋 Copy Code';
+                    btn.className = btn.className.replace('bg-green-600', 'bg-blue-600 hover:bg-blue-700');
+                }, 2000);
+            });
+        }
+
+        function whatsappReissueCode() {
+            const code   = document.getElementById('reissueNewCode').textContent;
+            const name   = document.getElementById('reissueSubscriber').textContent;
+            const mobile = document.getElementById('reissueMobile').textContent.replace(/\D/g, '');
+            const msg    = encodeURIComponent(
+                `Dear ${name},\n\nYour WBA Durga Puja 2026 coupon has been reissued.\n\n` +
+                `🎫 New Coupon Code: *${code}*\n\nPlease save this code and present it at the venue.\n\n— WBA Team`
+            );
+            const url = mobile
+                ? `https://wa.me/91${mobile}?text=${msg}`
+                : `https://wa.me/?text=${msg}`;
+            window.open(url, '_blank');
+        }
+
+        async function cancelCoupon(couponId) {
+            if (!confirm('Cancel this coupon? This action cannot be undone.')) return;
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/coupons/${couponId}/cancel`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    alert('✅ Coupon cancelled successfully!');
+                    loadCoupons();
+                } else {
+                    alert('❌ Failed to cancel coupon: ' + result.message);
+                }
+            } catch (error) {
+                console.error('Error cancelling coupon:', error);
+                alert('❌ Error cancelling coupon. Please check if the endpoint exists.');
+            }
+        }
+
+        // FINANCE
+        async function loadFinance() {
+            try {
+                const response = await fetch(`${API_BASE}/api/finance/summary`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await response.json();
+
+                // Backend wraps totals inside data.summary
+                const s = data.summary || data;
+
+                document.getElementById('finTotalCredits').textContent   = '\u20b9' + parseFloat(s.totalIncome     || s.totalCredits  || 0).toLocaleString();
+                document.getElementById('finApprovedCredits').textContent = 'Approved: \u20b9' + parseFloat(s.approvedIncome  || s.totalIncome   || 0).toLocaleString();
+                document.getElementById('finTotalDebits').textContent     = '\u20b9' + parseFloat(s.totalExpenses   || s.totalDebits   || 0).toLocaleString();
+                document.getElementById('finApprovedDebits').textContent  = 'Approved: \u20b9' + parseFloat(s.approvedExpenses|| s.totalExpenses || 0).toLocaleString();
+                document.getElementById('finBalance').textContent         = '\u20b9' + parseFloat(s.balance         || 0).toLocaleString();
+                document.getElementById('finPending').textContent         = (parseInt(s.pendingDebits) || 0) + (parseInt(s.pendingCredits) || 0);
+
+                showFinanceSection('pending');
+            } catch (error) {
+                console.error('Error loading finance:', error);
+                document.getElementById('finTotalCredits').textContent = '\u20b90';
+            }
+        }
+
+        async function refreshFinanceTotals() {
+            try {
+                const res = await fetch(`${API_BASE}/api/finance/summary`, { headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await res.json();
+                const s = data.summary || data;
+                document.getElementById('finTotalCredits').textContent   = '\u20b9' + parseFloat(s.totalIncome    || 0).toLocaleString();
+                document.getElementById('finApprovedCredits').textContent = 'Approved: \u20b9' + parseFloat(s.approvedIncome || s.totalIncome || 0).toLocaleString();
+                document.getElementById('finTotalDebits').textContent    = '\u20b9' + parseFloat(s.totalExpenses  || 0).toLocaleString();
+                document.getElementById('finBalance').textContent        = '\u20b9' + parseFloat(s.balance        || 0).toLocaleString();
+            } catch(e) {}
+        }
+
+        function showFinanceSection(section) {
+            const content = document.getElementById('financeContent');
+            if (section === 'pending') {
+                content.innerHTML = '<p class="text-center text-gray-500 py-8">⏳ Loading pending approvals...</p>';
+                loadPendingApprovals();
+            } else if (section === 'addCredit') {
+                content.innerHTML = `
+                    <h3 class="text-xl font-bold mb-4">💰 Add Credit Entry</h3>
+                    <div class="bg-white rounded-xl p-6 max-w-lg space-y-4">
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Transaction Date *</label>
+                            <input type="date" id="creditDate" value="${new Date().toISOString().split('T')[0]}"
+                                class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Amount (₹) *</label>
+                            <input type="number" id="creditAmount" placeholder="e.g. 5000"
+                                class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Source Type *</label>
+                            <select id="creditSourceType"
+                                class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none">
+                                <option value="subscription">Subscription</option>
+                                <option value="sponsor">Sponsor</option>
+                                <option value="donation">Donation</option>
+                                <option value="grant">Grant</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Source Name *</label>
+                            <input type="text" id="creditSourceName" placeholder="e.g. ABC Company"
+                                class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Description</label>
+                            <input type="text" id="creditDescription" placeholder="Brief description"
+                                class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Reference Number</label>
+                            <input type="text" id="creditReference" placeholder="UPI/Cheque/Bank ref"
+                                class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none">
+                        </div>
+                        <button onclick="submitCredit()" class="w-full py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700">
+                            ✅ Add Credit Entry
+                        </button>
+                    </div>
+                `;
+            } else if (section === 'addDebit') {
+                content.innerHTML = `
+                    <h3 class="text-xl font-bold mb-4">➖ Add Debit Entry</h3>
+                    <div class="bg-white rounded-xl p-6 max-w-lg space-y-4">
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Transaction Date *</label>
+                            <input type="date" id="debitDate" value="${new Date().toISOString().split('T')[0]}"
+                                class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-red-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Amount (₹) *</label>
+                            <input type="number" id="debitAmount" placeholder="e.g. 5000" min="1"
+                                class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-red-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Category *</label>
+                            <select id="debitCategory"
+                                class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-red-500 focus:outline-none">
+                                <option value="event">Event</option>
+                                <option value="food">Food & Catering</option>
+                                <option value="decoration">Decoration</option>
+                                <option value="prasad">Prasad</option>
+                                <option value="sound">Sound & Lighting</option>
+                                <option value="transport">Transport</option>
+                                <option value="maintenance">Maintenance</option>
+                                <option value="printing">Printing</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Vendor / Paid To</label>
+                            <input type="text" id="debitVendor" placeholder="e.g. Ram Caterers"
+                                class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-red-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Description *</label>
+                            <textarea id="debitDesc" rows="2" placeholder="Brief description of the expense"
+                                class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-red-500 focus:outline-none"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-1">Bill / Reference Number</label>
+                            <input type="text" id="debitRef" placeholder="Bill no. or reference"
+                                class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-red-500 focus:outline-none">
+                        </div>
+                        <div id="debitMsg" class="hidden p-3 rounded-lg text-sm"></div>
+                        <button onclick="submitDebit()" class="w-full py-3 bg-red-600 text-white rounded-lg font-semibold hover:bg-red-700">
+                            ➖ Add Debit Entry
+                        </button>
+                    </div>
+                `;
+            } else if (section === 'report') {
+                content.innerHTML = '<p class="text-center text-gray-500 py-8">⏳ Loading report...</p>';
+                loadFinanceReport();
+            } else if (section === 'sponsors') {
+                content.innerHTML = '<p class="text-center text-gray-500 py-8">⏳ Loading sponsors...</p>';
+                loadSponsors();
+            }
+        }
+
+        async function submitCredit() {
+            const date = document.getElementById('creditDate').value;
+            const amount = document.getElementById('creditAmount').value;
+            const sourceType = document.getElementById('creditSourceType').value;
+            const sourceName = document.getElementById('creditSourceName').value;
+            const description = document.getElementById('creditDescription').value;
+            const reference = document.getElementById('creditReference').value;
+
+            if (!date || !amount || !sourceName) {
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/api/finance/credits`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({
+                        transaction_date: date,
+                        amount: parseFloat(amount),
+                        source_type: sourceType,
+                        source_name: sourceName,
+                        description,
+                        reference_number: reference
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    // Clear form fields
+                    document.getElementById('creditAmount').value = '';
+                    document.getElementById('creditSourceName').value = '';
+                    document.getElementById('creditDescription').value = '';
+                    document.getElementById('creditReference').value = '';
+                    // Show inline success
+                    const btn = document.querySelector('#financeContent button');
+                    if (btn) { btn.textContent = '✅ Credit Added!'; btn.className = 'w-full py-3 bg-green-800 text-white rounded-lg font-semibold'; setTimeout(() => { btn.textContent = '✅ Add Credit Entry'; btn.className = 'w-full py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700'; }, 2000); }
+                    // Refresh summary totals immediately
+                    await refreshFinanceTotals();
+                } else {
+                    alert('❌ Failed: ' + data.message);
+                }
+            } catch (err) {
+                alert('❌ Error: ' + err.message);
+            }
+        }
+
+        async function loadSponsors() {
+            try {
+                const res = await fetch(`${API_BASE}/api/sponsors`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                const sponsors = data.sponsors || [];
+                const content = document.getElementById('financeContent');
+                content.innerHTML = `
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-bold">🏢 Sponsor Management</h3>
+                        <button onclick="showAddSponsorForm()" class="px-4 py-2 bg-purple-600 text-white rounded-lg font-semibold hover:bg-purple-700">
+                            ➕ Add Sponsor
+                        </button>
+                    </div>
+                    <div id="addSponsorForm" class="hidden bg-white rounded-xl p-6 mb-4 space-y-3">
+                        <h4 class="font-bold text-lg">Add New Sponsor</h4>
+                        <div class="grid grid-cols-2 gap-3">
+                            <input type="text" id="spName" placeholder="Sponsor Name *" class="px-3 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none">
+                            <select id="spType" class="px-3 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none">
+                                <option value="gold">Gold</option>
+                                <option value="silver">Silver</option>
+                                <option value="bronze">Bronze</option>
+                                <option value="in_kind">In-Kind</option>
+                            </select>
+                            <input type="text" id="spContact" placeholder="Contact Person" class="px-3 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none">
+                            <input type="text" id="spMobile" placeholder="Mobile" class="px-3 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none">
+                            <input type="email" id="spEmail" placeholder="Email" class="px-3 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none">
+                            <input type="text" id="spAddress" placeholder="Address" class="px-3 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none">
+                        </div>
+                        <textarea id="spNotes" placeholder="Notes" rows="2" class="w-full px-3 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none"></textarea>
+                        <div class="flex gap-3">
+                            <button onclick="saveSponsor()" class="px-6 py-2 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700">✅ Save Sponsor</button>
+                            <button onclick="document.getElementById('addSponsorForm').classList.add('hidden')" class="px-6 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400">Cancel</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full border-collapse bg-white rounded-lg overflow-hidden">
+                            <thead><tr class="bg-gray-100">
+                                <th class="px-4 py-3 text-left">Sponsor</th>
+                                <th class="px-4 py-3 text-left">Type</th>
+                                <th class="px-4 py-3 text-left">Contact</th>
+                                <th class="px-4 py-3 text-left">Mobile</th>
+                                <th class="px-4 py-3 text-left">Status</th>
+                            </tr></thead>
+                            <tbody>
+                                ${sponsors.length === 0
+                                    ? '<tr><td colspan="5" class="text-center py-8 text-gray-500">No sponsors yet. Add your first sponsor!</td></tr>'
+                                    : sponsors.map(s => `
+                                        <tr class="border-b hover:bg-gray-50">
+                                            <td class="px-4 py-3 font-semibold">${s.sponsor_name}</td>
+                                            <td class="px-4 py-3"><span class="px-2 py-1 rounded text-xs font-semibold ${s.sponsor_type === 'gold' ? 'bg-yellow-100 text-yellow-800' : s.sponsor_type === 'silver' ? 'bg-gray-100 text-gray-800' : 'bg-orange-100 text-orange-800'}">${s.sponsor_type?.toUpperCase()}</span></td>
+                                            <td class="px-4 py-3">${s.contact_person || '-'}</td>
+                                            <td class="px-4 py-3">${s.mobile || '-'}</td>
+                                            <td class="px-4 py-3"><span class="px-2 py-1 rounded text-xs ${s.is_active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${s.is_active ? 'Active' : 'Inactive'}</span></td>
+                                        </tr>`).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            } catch (err) {
+                document.getElementById('financeContent').innerHTML = `<p class="text-red-500">Error loading sponsors: ${err.message}</p>`;
+            }
+        }
+
+        function showAddSponsorForm() {
+            document.getElementById('addSponsorForm').classList.remove('hidden');
+        }
+
+        async function saveSponsor() {
+            const name = document.getElementById('spName').value;
+            const type = document.getElementById('spType').value;
+            if (!name) { alert('Sponsor name is required'); return; }
+            try {
+                const res = await fetch(`${API_BASE}/api/sponsors`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({
+                        sponsor_name: name,
+                        sponsor_type: type,
+                        contact_person: document.getElementById('spContact').value,
+                        mobile: document.getElementById('spMobile').value,
+                        email: document.getElementById('spEmail').value,
+                        address: document.getElementById('spAddress').value,
+                        notes: document.getElementById('spNotes').value
+                    })
+                });
+                const data = await res.json();
+                if (data.success) { alert('✅ Sponsor added!'); loadSponsors(); }
+                else alert('❌ ' + data.message);
+            } catch (err) { alert('❌ Error: ' + err.message); }
+        }
+
+        async function loadPendingApprovals() {
+            try {
+                const [debitsRes, creditsRes, upiRes] = await Promise.all([
+                    fetch(`${API_BASE}/api/finance/debits?status=pending`, { headers: { 'Authorization': `Bearer ${token}` } }),
+                    fetch(`${API_BASE}/api/finance/credits?status=pending`, { headers: { 'Authorization': `Bearer ${token}` } }),
+                    fetch(`${API_BASE}/api/subscriptions/pending`, { headers: { 'Authorization': `Bearer ${token}` } })
+                ]);
+
+                const debitsData = await debitsRes.json();
+                const creditsData = await creditsRes.json();
+                const upiData = await upiRes.json();
+
+                const pendingDebits = Array.isArray(debitsData) ? debitsData : (debitsData.debits || []);
+                const pendingCredits = Array.isArray(creditsData) ? creditsData : (creditsData.credits || []);
+                const pendingUPI = Array.isArray(upiData) ? upiData : [];
+
+                const content = document.getElementById('financeContent');
+                content.innerHTML = `
+                    <!-- UPI Payments Pending -->
+                    <div class="mb-6">
+                        <h3 class="font-bold text-lg mb-3 text-blue-700">💳 UPI Payments Pending Verification (${pendingUPI.length})</h3>
+                        <div class="space-y-2">
+                            ${pendingUPI.length === 0 ? '<p class="text-gray-500 text-sm">No pending UPI payments</p>' :
+                              pendingUPI.map(u => `
+                                <div class="bg-blue-50 border border-blue-200 p-4 rounded-lg">
+                                    <div class="flex justify-between items-start">
+                                        <div>
+                                            <p class="font-semibold">${u.name} — Flat ${u.flat_number}</p>
+                                            <p class="text-sm text-gray-600">₹${(u.total_amount || 0).toLocaleString()} • UPI Ref: <span class="font-mono font-bold">${u.upi_ref || 'N/A'}</span></p>
+                                            <p class="text-xs text-gray-400">${new Date(u.created_at).toLocaleString()}</p>
+                                        </div>
+                                        <div class="flex gap-2">
+                                            <button onclick="verifyPayment(${u.id})" class="px-3 py-1 bg-green-500 text-white rounded text-sm hover:bg-green-600">✓ Verify</button>
+                                            <button onclick="rejectPayment(${u.id})" class="px-3 py-1 bg-red-500 text-white rounded text-sm hover:bg-red-600">✗ Reject</button>
+                                        </div>
+                                    </div>
+                                </div>`).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Pending Finance Debits -->
+                    <div class="mb-6">
+                        <h3 class="font-bold text-lg mb-3 text-orange-700">📤 Pending Expense Approvals (${pendingDebits.length})</h3>
+                        <div class="space-y-2">
+                            ${pendingDebits.length === 0 ? '<p class="text-gray-500 text-sm">No pending expense approvals</p>' :
+                              pendingDebits.map(d => `
+                                <div class="bg-orange-50 border border-orange-200 p-4 rounded-lg">
+                                    <div class="flex justify-between items-start">
+                                        <div>
+                                            <p class="font-semibold">${d.description || d.expense_category}</p>
+                                            <p class="text-sm text-gray-600">₹${(d.amount || 0).toLocaleString()} • ${d.expense_category || d.category || ''}</p>
+                                            <p class="text-xs text-gray-400">${d.vendor_name || ''} • ${d.transaction_date || ''}</p>
+                                        </div>
+                                        <div class="flex gap-2">
+                                            <button onclick="approveDebit(${d.id})" class="px-3 py-1 bg-green-500 text-white rounded text-sm hover:bg-green-600">✓ Approve</button>
+                                            <button onclick="rejectDebit(${d.id})" class="px-3 py-1 bg-red-500 text-white rounded text-sm hover:bg-red-600">✗ Reject</button>
+                                        </div>
+                                    </div>
+                                </div>`).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Pending Credits -->
+                    <div>
+                        <h3 class="font-bold text-lg mb-3 text-green-700">📥 Pending Credit Approvals (${pendingCredits.length})</h3>
+                        <div class="space-y-2">
+                            ${pendingCredits.length === 0 ? '<p class="text-gray-500 text-sm">No pending credit approvals</p>' :
+                              pendingCredits.map(c => `
+                                <div class="bg-green-50 border border-green-200 p-4 rounded-lg">
+                                    <div class="flex justify-between items-start">
+                                        <div>
+                                            <p class="font-semibold">${c.source_name || c.description}</p>
+                                            <p class="text-sm text-gray-600">₹${(c.amount || 0).toLocaleString()} • ${c.source_type || ''}</p>
+                                            <p class="text-xs text-gray-400">${c.reference_number || ''} • ${c.transaction_date || ''}</p>
+                                        </div>
+                                    </div>
+                                </div>`).join('')}
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Error loading pending approvals:', error);
+                document.getElementById('financeContent').innerHTML = `<p class="text-red-500 text-center py-8">Error loading pending approvals: ${error.message}</p>`;
+            }
+        }
+
+        async function verifyPayment(id) {
+            if (!confirm('Mark this UPI payment as verified and approved?')) return;
+            try {
+                const res = await fetch(`${API_BASE}/api/subscriptions/${id}/verify`, { method: 'PUT', headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await res.json();
+                if (data.success) { alert('✅ Payment verified!'); loadPendingApprovals(); }
+                else alert('❌ ' + data.message);
+            } catch (err) { alert('❌ Error: ' + err.message); }
+        }
+
+        async function rejectPayment(id) {
+            if (!confirm('Reject this UPI payment?')) return;
+            try {
+                const res = await fetch(`${API_BASE}/api/subscriptions/${id}/reject`, { method: 'PUT', headers: { 'Authorization': `Bearer ${token}` } });
+                const data = await res.json();
+                if (data.success) { alert('✅ Payment rejected.'); loadPendingApprovals(); }
+                else alert('❌ ' + data.message);
+            } catch (err) { alert('❌ Error: ' + err.message); }
+        }
+
+        async function approveDebit(id) {
+            try {
+                const response = await fetch(`${API_BASE}/api/finance/debits/${id}/approve`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (response.ok) {
+                    alert('✅ Debit approved!');
+                    loadFinance();
+                }
+            } catch (error) {
+                console.error('Error approving debit:', error);
+            }
+        }
+
+        async function rejectDebit(id) {
+            const reason = prompt('Reason for rejection:');
+            if (!reason) return;
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/finance/debits/${id}/reject`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ reason })
+                });
+                if (response.ok) {
+                    alert('✅ Debit rejected!');
+                    loadFinance();
+                }
+            } catch (error) {
+                console.error('Error rejecting debit:', error);
+            }
+        }
+
+        async function approveCredit(id) {
+            try {
+                const response = await fetch(`${API_BASE}/api/finance/credits/${id}/approve`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (response.ok) {
+                    alert('✅ Credit approved!');
+                    loadFinance();
+                }
+            } catch (error) {
+                console.error('Error approving credit:', error);
+            }
+        }
+
+        async function rejectCredit(id) {
+            const reason = prompt('Reason for rejection:');
+            if (!reason) return;
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/finance/credits/${id}/reject`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ reason })
+                });
+                if (response.ok) {
+                    alert('✅ Credit rejected!');
+                    loadFinance();
+                }
+            } catch (error) {
+                console.error('Error rejecting credit:', error);
+            }
+        }
+
+        // USERS
+        async function loadUsers() {
+            try {
+                const response = await fetch(`${API_BASE}/api/users`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (!response.ok) {
+                    // Endpoint might not exist, show message
+                    document.getElementById('usersTableBody').innerHTML = `
+                        <tr><td colspan="5" class="text-center py-8 text-yellow-600">
+                            User management endpoint not available. Please add GET /api/users endpoint to backend.
+                        </td></tr>`;
+                    return;
+                }
+                
+                const data = await response.json();
+                const users = Array.isArray(data) ? data : (data.users || data.data || []);
+                
+                if (!Array.isArray(users) || users.length === 0) {
+                    document.getElementById('usersTableBody').innerHTML = `
+                        <tr><td colspan="5" class="text-center py-8 text-gray-500">
+                            No users found
+                        </td></tr>`;
+                    return;
+                }
+                
+                const tbody = document.getElementById('usersTableBody');
+                tbody.innerHTML = users.map(u => `
+                    <tr class="border-b hover:bg-gray-50">
+                        <td class="px-6 py-4">${u.id}</td>
+                        <td class="px-6 py-4 font-semibold">${u.username}</td>
+                        <td class="px-6 py-4">
+                            <span class="px-3 py-1 rounded text-xs font-semibold ${u.role === 'admin' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'}">
+                                ${u.role.toUpperCase()}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-600">${new Date(u.created_at).toLocaleDateString()}</td>
+                        <td class="px-6 py-4">
+                            <button onclick="resetUserPassword(${u.id})" class="text-blue-600 hover:text-blue-800 font-semibold text-sm mr-3">
+                                🔑 Reset Password
+                            </button>
+                            ${u.id !== user.id ? `
+                                <button onclick="deleteUser(${u.id})" class="text-red-600 hover:text-red-800 font-semibold text-sm">
+                                    🗑️ Delete
+                                </button>
+                            ` : ''}
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading users:', error);
+                document.getElementById('usersTableBody').innerHTML = `
+                    <tr><td colspan="5" class="text-center py-8 text-red-500">
+                        Error loading users: ${error.message}
+                    </td></tr>`;
+            }
+        }
+
+        function showAddUserModal() {
+            document.getElementById('addUserModal').classList.remove('hidden');
+        }
+
+        function closeAddUserModal() {
+            document.getElementById('addUserModal').classList.add('hidden');
+            document.getElementById('newFullName').value = '';
+            document.getElementById('newUsername').value = '';
+            document.getElementById('newPassword').value = '';
+            document.getElementById('newEmail').value = '';
+            document.getElementById('newMobile').value = '';
+            document.getElementById('addUserError').classList.add('hidden');
+        }
+
+        async function addUser(event) {
+            event.preventDefault();
+            const errDiv = document.getElementById('addUserError');
+            errDiv.classList.add('hidden');
+
+            const full_name = document.getElementById('newFullName').value.trim();
+            const username = document.getElementById('newUsername').value.trim();
+            const password = document.getElementById('newPassword').value;
+            const role = document.getElementById('newRole').value;
+            const email = document.getElementById('newEmail').value.trim();
+            const mobile = document.getElementById('newMobile').value.trim();
+
+            if (!full_name || !username || !password || !role) {
+                errDiv.textContent = 'Please fill in all required fields';
+                errDiv.classList.remove('hidden');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/api/users`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password, role, full_name, email, mobile })
+                });
+                const result = await response.json();
+                if (result.success) {
+                    alert('✅ User created successfully!');
+                    closeAddUserModal();
+                    loadUsers();
+                } else {
+                    errDiv.textContent = '❌ ' + (result.message || 'Failed to create user');
+                    errDiv.classList.remove('hidden');
+                }
+            } catch (error) {
+                errDiv.textContent = '❌ Network error: ' + error.message;
+                errDiv.classList.remove('hidden');
+            }
+        }
+
+        async function resetUserPassword(userId) {
+            const newPassword = prompt('Enter new password (min 6 characters):');
+            if (!newPassword) return;
+            if (newPassword.length < 6) { alert('Password must be at least 6 characters'); return; }
+            try {
+                const response = await fetch(`${API_BASE}/api/users/${userId}/reset-password`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ newPassword })
+                });
+                const result = await response.json();
+                if (result.success) alert('✅ Password reset successfully!');
+                else alert('❌ Failed: ' + result.message);
+            } catch (error) {
+                alert('❌ Error resetting password: ' + error.message);
+            }
+        }
+
+        async function deleteUser(userId) {
+            if (!confirm('Are you sure you want to delete this user? This action cannot be undone.')) return;
+            try {
+                const response = await fetch(`${API_BASE}/api/users/${userId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const result = await response.json();
+                if (result.success) {
+                    alert('✅ User deleted successfully!');
+                    loadUsers();
+                } else {
+                    alert('❌ Failed: ' + result.message);
+                }
+            } catch (error) {
+                alert('❌ Error: ' + error.message);
+            }
+        }
+
+
+        async function submitDebit() {
+            const date     = document.getElementById('debitDate').value;
+            const amount   = document.getElementById('debitAmount').value;
+            const category = document.getElementById('debitCategory').value;
+            const vendor   = document.getElementById('debitVendor').value;
+            const desc     = document.getElementById('debitDesc').value;
+            const ref      = document.getElementById('debitRef').value;
+            const msg      = document.getElementById('debitMsg');
+
+            if (!date || !amount || !desc) {
+                msg.className = 'p-3 rounded-lg text-sm bg-red-50 text-red-700';
+                msg.textContent = '❌ Please fill in Date, Amount and Description.';
+                return;
+            }
+
+            const btn = document.querySelector('#financeContent button');
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+
+            try {
+                const res = await fetch(`${API_BASE}/api/finance/debits`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({
+                        transaction_date: date,
+                        amount: parseFloat(amount),
+                        expense_category: category,
+                        vendor_name: vendor,
+                        description: desc,
+                        bill_reference: ref,
+                        auto_approve: true          // admin debits are auto-approved
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    msg.className = 'p-3 rounded-lg text-sm bg-green-50 text-green-700';
+                    msg.textContent = '✅ Debit entry added successfully!';
+                    // Clear fields
+                    document.getElementById('debitAmount').value = '';
+                    document.getElementById('debitVendor').value = '';
+                    document.getElementById('debitDesc').value = '';
+                    document.getElementById('debitRef').value = '';
+                    await refreshFinanceTotals();
+                } else {
+                    msg.className = 'p-3 rounded-lg text-sm bg-red-50 text-red-700';
+                    msg.textContent = '❌ Failed: ' + data.message;
+                }
+            } catch (err) {
+                msg.className = 'p-3 rounded-lg text-sm bg-red-50 text-red-700';
+                msg.textContent = '❌ Error: ' + err.message;
+            } finally {
+                msg.classList.remove('hidden');
+                btn.disabled = false;
+                btn.textContent = '➖ Add Debit Entry';
+            }
+        }
+
+        async function loadFinanceReport() {
+            const content = document.getElementById('financeContent');
+            try {
+                const [creditsRes, debitsRes, subsRes] = await Promise.all([
+                    fetch(`${API_BASE}/api/finance/credits`, { headers: { 'Authorization': `Bearer ${token}` } }),
+                    fetch(`${API_BASE}/api/finance/debits`,  { headers: { 'Authorization': `Bearer ${token}` } }),
+                    fetch(`${API_BASE}/api/subscriptions`)
+                ]);
+                const creditsData = await creditsRes.json();
+                const debitsData  = await debitsRes.json();
+                const subs        = await subsRes.json();
+
+                const credits = creditsData.credits || [];
+                const debits  = debitsData.debits   || [];
+                const subsArr = Array.isArray(subs) ? subs : [];
+
+                const totalCredits = credits.reduce((s, c) => s + parseFloat(c.amount||0), 0);
+                const totalSubs    = subsArr.reduce((s, r) => s + parseFloat(r.total_amount||0), 0);
+                const totalDebits  = debits.filter(d => d.approval_status === 'approved').reduce((s, d) => s + parseFloat(d.amount||0), 0);
+                const grandIncome  = totalCredits + totalSubs;
+                const balance      = grandIncome - totalDebits;
+                const now          = new Date().toLocaleString('en-IN');
+
+                content.innerHTML = `
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-xl font-bold">📄 Finance Report</h3>
+                        <button onclick="downloadPDF()" class="px-5 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 flex items-center gap-2">
+                            ⬇️ Download PDF
+                        </button>
+                    </div>
+
+                    <div id="reportBody" class="space-y-6">
+                        <!-- Header -->
+                        <div class="text-center border-b-2 border-gray-300 pb-4">
+                            <h2 class="text-2xl font-bold text-purple-800">Webcity Bengali Association</h2>
+                            <p class="text-gray-600 font-semibold">Financial Report — Durga Puja 2026</p>
+                            <p class="text-xs text-gray-400 mt-1">Generated: ${now}</p>
+                        </div>
+
+                        <!-- Summary Cards -->
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div class="bg-green-50 border border-green-200 rounded-lg p-4 text-center">
+                                <p class="text-xs text-gray-500 font-semibold uppercase">Total Income</p>
+                                <p class="text-xl font-bold text-green-700">₹${grandIncome.toLocaleString('en-IN')}</p>
+                            </div>
+                            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 text-center">
+                                <p class="text-xs text-gray-500 font-semibold uppercase">Subscriptions</p>
+                                <p class="text-xl font-bold text-blue-700">₹${totalSubs.toLocaleString('en-IN')}</p>
+                            </div>
+                            <div class="bg-red-50 border border-red-200 rounded-lg p-4 text-center">
+                                <p class="text-xs text-gray-500 font-semibold uppercase">Total Expenses</p>
+                                <p class="text-xl font-bold text-red-700">₹${totalDebits.toLocaleString('en-IN')}</p>
+                            </div>
+                            <div class="bg-purple-50 border border-purple-200 rounded-lg p-4 text-center">
+                                <p class="text-xs text-gray-500 font-semibold uppercase">Net Balance</p>
+                                <p class="text-xl font-bold ${balance >= 0 ? 'text-purple-700' : 'text-red-700'}">₹${balance.toLocaleString('en-IN')}</p>
+                            </div>
+                        </div>
+
+                        <!-- Subscriptions Table -->
+                        <div>
+                            <h4 class="font-bold text-gray-700 mb-2 text-lg border-b pb-1">💳 Subscription Receipts (${subsArr.length})</h4>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-sm border-collapse">
+                                    <thead><tr class="bg-blue-50">
+                                        <th class="px-3 py-2 text-left border">Name</th>
+                                        <th class="px-3 py-2 text-left border">Flat</th>
+                                        <th class="px-3 py-2 text-left border">Mobile</th>
+                                        <th class="px-3 py-2 text-left border">Type</th>
+                                        <th class="px-3 py-2 text-right border">Amount</th>
+                                        <th class="px-3 py-2 text-left border">Date</th>
+                                    </tr></thead>
+                                    <tbody>
+                                        ${subsArr.length === 0 ? '<tr><td colspan="6" class="text-center py-4 text-gray-400 border">No subscriptions yet</td></tr>' :
+                                          subsArr.map((s,i) => `<tr class="${i%2===0?'bg-white':'bg-gray-50'}">
+                                            <td class="px-3 py-2 border font-medium">${s.name||''}</td>
+                                            <td class="px-3 py-2 border">${s.flat_number||''}</td>
+                                            <td class="px-3 py-2 border">${s.mobile||''}</td>
+                                            <td class="px-3 py-2 border">${s.is_wba_member||s.wba_member ? '<span class="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded font-semibold">WBA</span>' : '<span class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">Regular</span>'}</td>
+                                            <td class="px-3 py-2 border text-right font-semibold">₹${parseFloat(s.total_amount||0).toLocaleString('en-IN')}</td>
+                                            <td class="px-3 py-2 border text-xs">${s.created_at ? new Date(s.created_at).toLocaleDateString('en-IN') : ''}</td>
+                                          </tr>`).join('')}
+                                        <tr class="bg-blue-100 font-bold">
+                                            <td colspan="4" class="px-3 py-2 border text-right">Total</td>
+                                            <td class="px-3 py-2 border text-right">₹${totalSubs.toLocaleString('en-IN')}</td>
+                                            <td class="border"></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Credits Table -->
+                        ${credits.length > 0 ? `
+                        <div>
+                            <h4 class="font-bold text-gray-700 mb-2 text-lg border-b pb-1">💰 Other Credits (${credits.length})</h4>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-sm border-collapse">
+                                    <thead><tr class="bg-green-50">
+                                        <th class="px-3 py-2 text-left border">Date</th>
+                                        <th class="px-3 py-2 text-left border">Source</th>
+                                        <th class="px-3 py-2 text-left border">Type</th>
+                                        <th class="px-3 py-2 text-left border">Description</th>
+                                        <th class="px-3 py-2 text-left border">Reference</th>
+                                        <th class="px-3 py-2 text-right border">Amount</th>
+                                    </tr></thead>
+                                    <tbody>
+                                        ${credits.map((c,i) => `<tr class="${i%2===0?'bg-white':'bg-gray-50'}">
+                                            <td class="px-3 py-2 border text-xs">${c.transaction_date ? new Date(c.transaction_date).toLocaleDateString('en-IN') : ''}</td>
+                                            <td class="px-3 py-2 border font-medium">${c.source_name||''}</td>
+                                            <td class="px-3 py-2 border text-xs capitalize">${c.source_type||''}</td>
+                                            <td class="px-3 py-2 border text-xs">${c.description||''}</td>
+                                            <td class="px-3 py-2 border text-xs">${c.reference_number||''}</td>
+                                            <td class="px-3 py-2 border text-right font-semibold">₹${parseFloat(c.amount||0).toLocaleString('en-IN')}</td>
+                                        </tr>`).join('')}
+                                        <tr class="bg-green-100 font-bold">
+                                            <td colspan="5" class="px-3 py-2 border text-right">Total</td>
+                                            <td class="px-3 py-2 border text-right">₹${totalCredits.toLocaleString('en-IN')}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>` : ''}
+
+                        <!-- Debits Table -->
+                        <div>
+                            <h4 class="font-bold text-gray-700 mb-2 text-lg border-b pb-1">📤 Expenses / Debits (${debits.length})</h4>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-sm border-collapse">
+                                    <thead><tr class="bg-red-50">
+                                        <th class="px-3 py-2 text-left border">Date</th>
+                                        <th class="px-3 py-2 text-left border">Category</th>
+                                        <th class="px-3 py-2 text-left border">Vendor</th>
+                                        <th class="px-3 py-2 text-left border">Description</th>
+                                        <th class="px-3 py-2 text-left border">Status</th>
+                                        <th class="px-3 py-2 text-right border">Amount</th>
+                                    </tr></thead>
+                                    <tbody>
+                                        ${debits.length === 0 ? '<tr><td colspan="6" class="text-center py-4 text-gray-400 border">No expenses yet</td></tr>' :
+                                          debits.map((d,i) => `<tr class="${i%2===0?'bg-white':'bg-gray-50'}">
+                                            <td class="px-3 py-2 border text-xs">${d.transaction_date ? new Date(d.transaction_date).toLocaleDateString('en-IN') : ''}</td>
+                                            <td class="px-3 py-2 border capitalize text-xs">${d.expense_category||''}</td>
+                                            <td class="px-3 py-2 border text-xs">${d.vendor_name||'-'}</td>
+                                            <td class="px-3 py-2 border text-xs">${d.description||''}</td>
+                                            <td class="px-3 py-2 border text-xs"><span class="px-2 py-0.5 rounded font-semibold ${d.approval_status==='approved'?'bg-green-100 text-green-700':d.approval_status==='rejected'?'bg-red-100 text-red-700':'bg-yellow-100 text-yellow-700'}">${(d.approval_status||'').toUpperCase()}</span></td>
+                                            <td class="px-3 py-2 border text-right font-semibold">₹${parseFloat(d.amount||0).toLocaleString('en-IN')}</td>
+                                          </tr>`).join('')}
+                                        <tr class="bg-red-100 font-bold">
+                                            <td colspan="5" class="px-3 py-2 border text-right">Approved Total</td>
+                                            <td class="px-3 py-2 border text-right">₹${totalDebits.toLocaleString('en-IN')}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Footer -->
+                        <div class="border-t-2 border-gray-300 pt-4 flex justify-between text-xs text-gray-500">
+                            <span>WBA Durga Puja 2026 — Confidential Financial Report</span>
+                            <span>Net Balance: <strong class="${balance>=0?'text-green-700':'text-red-700'}">₹${balance.toLocaleString('en-IN')}</strong></span>
+                        </div>
+                    </div>
+                `;
+            } catch (err) {
+                content.innerHTML = `<p class="text-red-500 text-center py-8">Error loading report: ${err.message}</p>`;
+            }
+        }
+
+        function downloadPDF() {
+            const reportEl = document.getElementById('reportBody');
+            if (!reportEl) { alert('Please open the Finance Report first'); return; }
+
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`<!DOCTYPE html><html><head>
+                <title>WBA Finance Report 2026</title>
+                <style>
+                    * { margin: 0; padding: 0; box-sizing: border-box; }
+                    body { font-family: Arial, sans-serif; font-size: 11px; color: #1a1a1a; padding: 20px; }
+                    h2 { font-size: 18px; color: #4c1d95; text-align: center; }
+                    h4 { font-size: 13px; margin: 16px 0 6px; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+                    table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+                    th { background: #f3f4f6; font-weight: 700; font-size: 10px; }
+                    th, td { border: 1px solid #d1d5db; padding: 5px 8px; text-align: left; }
+                    td:last-child, th:last-child { text-align: right; }
+                    .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0; }
+                    .summary-card { border: 1px solid #d1d5db; border-radius: 6px; padding: 10px; text-align: center; }
+                    .summary-card p:first-child { font-size: 9px; color: #6b7280; font-weight: 600; text-transform: uppercase; }
+                    .summary-card p:last-child { font-size: 15px; font-weight: 700; margin-top: 2px; }
+                    .green { color: #15803d; } .blue { color: #1d4ed8; } .red { color: #dc2626; } .purple { color: #7c3aed; }
+                    .tr-alt { background: #f9fafb; }
+                    .total-row { font-weight: 700; background: #e5e7eb; }
+                    .footer { margin-top: 20px; border-top: 1px solid #d1d5db; padding-top: 8px; display: flex; justify-content: space-between; font-size: 10px; color: #6b7280; }
+                    .badge { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 9px; font-weight: 700; }
+                    .badge-green { background: #d1fae5; color: #065f46; }
+                    .badge-red   { background: #fee2e2; color: #991b1b; }
+                    .badge-yellow{ background: #fef3c7; color: #92400e; }
+                    @media print { body { padding: 10px; } }
+                </style>
+            </head><body>
+                ${reportEl.innerHTML}
+            </body></html>`);
+            printWindow.document.close();
+            setTimeout(() => { printWindow.focus(); printWindow.print(); }, 500);
+        }
+
+
+        // ═══════════════════════════════════════
+        //  WBA MEMBERS
+        // ═══════════════════════════════════════
+        let allWBAMembers = [];
+
+        async function loadWBAMembers() {
+            console.log('loadWBAMembers called');
+            console.log('Token:', token ? token.substring(0, 20) + '...' : 'NULL/EMPTY');
+            
+            if (!token) {
+                alert('Session expired. Please login again.');
+                window.location.href = '/admin-login.html';
+                return;
+            }
+            
+            const tbody = document.getElementById('wbaMembersTableBody');
+            if (!tbody) {
+                console.error('wbaMembersTableBody not found in DOM');
+                return;
+            }
+            tbody.innerHTML = '<tr><td colspan="11" class="text-center py-8 text-gray-400">Loading WBA Members...</td></tr>';
+            
+            try {
+                console.log('Fetching WBA members and stats...');
+                console.log('Token exists:', !!token);
+                console.log('Token preview:', token ? token.substring(0, 30) + '...' : 'NULL');
+                
+                // Use consistent authenticated fetch
+                const authHeaders = {
+                    'Authorization': 'Bearer ' + token,
+                    'Content-Type': 'application/json'
+                };
+                console.log('Auth headers:', authHeaders);
+                
+                const [membersRes, statsRes] = await Promise.all([
+                    fetch(API_BASE + '/api/wba/members', { 
+                        method: 'GET',
+                        headers: authHeaders,
+                        credentials: 'same-origin'
+                    }),
+                    fetch(API_BASE + '/api/wba/stats', { 
+                        method: 'GET',
+                        headers: authHeaders,
+                        credentials: 'same-origin'
+                    })
+                ]);
+                
+                console.log('Members response status:', membersRes.status);
+                console.log('Stats response status:', statsRes.status);
+                
+                if (!membersRes.ok) {
+                    throw new Error(`Members API failed: ${membersRes.status} ${membersRes.statusText}`);
+                }
+                if (!statsRes.ok) {
+                    throw new Error(`Stats API failed: ${statsRes.status} ${statsRes.statusText}`);
+                }
+                
+                const membersData = await membersRes.json();
+                const statsData   = await statsRes.json();
+                
+                console.log('Members data:', membersData);
+                console.log('Stats data:', statsData);
+
+                allWBAMembers = membersData.members || [];
+                console.log('Total WBA members found:', allWBAMembers.length);
+
+                // Stats
+                if (statsData.success && statsData.stats) {
+                    const s = statsData.stats;
+                    document.getElementById('wbaTotalMembers').textContent = s.totalMembers || allWBAMembers.length;
+                    document.getElementById('wbaTotalFamily').textContent  = s.totalFamily  || 0;
+                    document.getElementById('wbaTotalRevenue').textContent = '₹' + parseFloat(s.totalRevenue || 0).toLocaleString('en-IN');
+                } else {
+                    // Fallback: calculate from data
+                    document.getElementById('wbaTotalMembers').textContent = allWBAMembers.length;
+                    document.getElementById('wbaTotalFamily').textContent  = allWBAMembers.reduce((a, m) =>
+                        a + (parseInt(m.members0_5||0) + parseInt(m.members6_9||0) + parseInt(m.members10_plus||0)), 0);
+                    document.getElementById('wbaTotalRevenue').textContent = '₹' + allWBAMembers.reduce((a, m) =>
+                        a + parseFloat(m.total_amount||0), 0).toLocaleString('en-IN');
+                }
+
+                renderWBAMembers(allWBAMembers);
+            } catch (err) {
+                console.error('loadWBAMembers error:', err);
+                tbody.innerHTML = `<tr><td colspan="11" class="text-center py-8 text-red-500">Error loading WBA Members: ${err.message}<br><small class="text-xs">Check browser console for details</small></td></tr>`;
+            }
+        }
+
+        function renderWBAMembers(members) {
+            const tbody = document.getElementById('wbaMembersTableBody');
+            if (!members || members.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="11" class="text-center py-8 text-gray-500">No WBA Members found (₹6,501 plan subscribers)</td></tr>';
+                return;
+            }
+            tbody.innerHTML = members.map((m, i) => {
+                const family = parseInt(m.members0_5||0) + parseInt(m.members6_9||0) + parseInt(m.members10_plus||0);
+                const joined = m.created_at ? new Date(m.created_at).toLocaleDateString('en-IN') : '';
+                return `<tr class="${i % 2 === 0 ? 'bg-white' : 'bg-yellow-50'} hover:bg-yellow-100 transition-colors">
+                    <td class="px-4 py-3 text-sm text-gray-500">${i + 1}</td>
+                    <td class="px-4 py-3 font-semibold">${m.name || ''}</td>
+                    <td class="px-4 py-3">
+                        <span class="px-2 py-1 bg-purple-100 text-purple-800 rounded font-semibold text-xs">${m.flat_number || ''}</span>
+                    </td>
+                    <td class="px-4 py-3 text-sm">${m.mobile || ''}</td>
+                    <td class="px-4 py-3 text-sm">${m.whatsapp || m.mobile || ''}</td>
+                    <td class="px-4 py-3 text-center text-sm">${m.members0_5 || 0}</td>
+                    <td class="px-4 py-3 text-center text-sm">${m.members6_9 || 0}</td>
+                    <td class="px-4 py-3 text-center text-sm">${m.members10_plus || 0}</td>
+                    <td class="px-4 py-3 text-center font-semibold text-purple-700">${family}</td>
+                    <td class="px-4 py-3 text-right font-semibold text-green-700">₹${parseFloat(m.total_amount||0).toLocaleString('en-IN')}</td>
+                    <td class="px-4 py-3 text-sm text-gray-500">${joined}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function filterWBAMembers() {
+            const q = document.getElementById('wbaSearch').value.toLowerCase();
+            if (!q) { renderWBAMembers(allWBAMembers); return; }
+            renderWBAMembers(allWBAMembers.filter(m =>
+                (m.name        || '').toLowerCase().includes(q) ||
+                (m.flat_number || '').toLowerCase().includes(q) ||
+                (m.mobile      || '').includes(q)
+            ));
+        }
+
+        function exportWBAMembers() {
+            if (!allWBAMembers.length) { alert('No WBA members to export'); return; }
+            const headers = ['#','Name','Flat','Mobile','WhatsApp','0-5 yrs','6-9 yrs','10+ yrs','Total Family','Amount','Joined'];
+            const rows = allWBAMembers.map((m, i) => [
+                i + 1, m.name, m.flat_number, m.mobile, m.whatsapp || m.mobile,
+                m.members0_5 || 0, m.members6_9 || 0, m.members10_plus || 0,
+                (parseInt(m.members0_5||0) + parseInt(m.members6_9||0) + parseInt(m.members10_plus||0)),
+                m.total_amount || 0,
+                m.created_at ? new Date(m.created_at).toLocaleDateString('en-IN') : ''
+            ]);
+            const csv = [headers, ...rows].map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+            const a = document.createElement('a');
+            a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+            a.download = 'wba-members-2026.csv';
+            a.click();
+        }
+
+        function logout() {
+            localStorage.removeItem('wba_token');
+            localStorage.removeItem('wba_user');
+            window.location.href = '/admin-login.html';
+        }
+
+        // Initialize
+        showTab('subscriptions');
+    </script>
+</body>
+</html>
